@@ -1,0 +1,202 @@
+package spjwt
+
+import (
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"strings"
+
+	"go.laravel.com/config"
+
+	"github.com/sopheak/sp-jwt-go/envelope"
+)
+
+// Config holds the SP_JWT_* settings, read once from the environment. Secrets
+// are never printed: Config has no String method that exposes them (see
+// redactedString).
+type Config struct {
+	AppEnv string // APP_ENV
+
+	Algorithm       string   // SP_JWT_ALGORITHM
+	ActiveKID       string   // SP_JWT_ACTIVE_KID (fallback SP_JWT_KEY_ID)
+	PreviousKIDs    []string // SP_JWT_PREVIOUS_KIDS
+	CompromisedKIDs []string // SP_JWT_COMPROMISED_KIDS
+	PrivateKeyPath  string   // SP_JWT_PRIVATE_KEY_PATH
+	PublicKeyPath   string   // SP_JWT_PUBLIC_KEY_PATH
+	PrivateKey      string   // SP_JWT_PRIVATE_KEY (PEM value, secret)
+	PublicKey       string   // SP_JWT_PUBLIC_KEY (PEM value)
+
+	Issuer         string // SP_JWT_ISSUER (fallback APP_URL)
+	Audience       string // SP_JWT_AUDIENCE
+	AccessTTLMin   int    // SP_JWT_ACCESS_TTL_MINUTES
+	RefreshTTLDays int    // SP_JWT_REFRESH_TTL_DAYS
+	ClockSkewSecs  int    // SP_JWT_CLOCK_SKEW_SECONDS, max(0, v), no cap
+
+	RefreshHashKey   string // SP_JWT_REFRESH_HASH_KEY (secret)
+	RefreshHashKeyID string // SP_JWT_HASH_KEY_ID
+	ReuseDetection   string // SP_JWT_REUSE_DETECTION
+
+	RefreshTransport      string // SP_JWT_REFRESH_TRANSPORT: cookie|body|both
+	RefreshCookieName     string // SP_JWT_REFRESH_COOKIE_NAME
+	RefreshCookiePath     string // SP_JWT_REFRESH_COOKIE_PATH; empty = /{prefix}/token
+	RefreshCookieSameSite string // SP_JWT_REFRESH_COOKIE_SAME_SITE: strict|lax|none
+	RefreshCookieSecure   bool   // SP_JWT_REFRESH_COOKIE_SECURE
+	secureSet             bool
+	RefreshCookieDomain   string // SP_JWT_REFRESH_COOKIE_DOMAIN
+	CSRFEnabled           bool   // SP_JWT_REFRESH_CSRF_ENABLED
+	CSRFCookie            string // SP_JWT_REFRESH_CSRF_COOKIE
+	CSRFHeader            string // SP_JWT_REFRESH_CSRF_HEADER
+
+	TokenEndpointsEnabled  bool   // SP_JWT_TOKEN_ENDPOINTS_ENABLED
+	TokenEndpointsPrefix   string // SP_JWT_TOKEN_ENDPOINTS_ROUTE_PREFIX
+	TokenEndpointsEnvelope string // SP_JWT_TOKEN_ENDPOINTS_RESPONSE_ENVELOPE
+
+	JWKSEnabled bool   // SP_JWT_JWKS_ENABLED (default true)
+	JWKSRoute   string // SP_JWT_JWKS_ROUTE
+
+	OTPEnabled            bool   // SP_JWT_OTP_ENABLED
+	TOTPEnabled           bool   // SP_JWT_TOTP_ENABLED
+	TOTPEncryptionKey     string // SP_JWT_TOTP_ENCRYPTION_KEY (secret)
+	FFOTPEnabled          bool   // SP_JWT_FFOTP_ENABLED
+	FFOTPTestMode         bool   // SP_JWT_FFOTP_TEST_MODE
+	FFOTPResponseEnvelope string // SP_JWT_FFOTP_RESPONSE_ENVELOPE
+
+	Store         string // SP_JWT_STORE: database|memory
+	SchedulePrune bool   // SP_JWT_SCHEDULE_PRUNE (Go extension, default false)
+}
+
+// ReadConfig reads the settings from env. It does not validate; see Validate.
+func ReadConfig(env *config.Env) Config {
+	_, secureSet := env.Lookup("SP_JWT_REFRESH_COOKIE_SECURE")
+	kid := env.String("SP_JWT_ACTIVE_KID", env.String("SP_JWT_KEY_ID", ""))
+	skew := env.Int("SP_JWT_CLOCK_SKEW_SECONDS", 60)
+	if skew < 0 {
+		skew = 0
+	}
+	return Config{
+		AppEnv:          strings.ToLower(env.String("APP_ENV", "production")),
+		Algorithm:       env.String("SP_JWT_ALGORITHM", "RS256"),
+		ActiveKID:       kid,
+		PreviousKIDs:    env.List("SP_JWT_PREVIOUS_KIDS"),
+		CompromisedKIDs: env.List("SP_JWT_COMPROMISED_KIDS"),
+		PrivateKeyPath:  env.String("SP_JWT_PRIVATE_KEY_PATH", ""),
+		PublicKeyPath:   env.String("SP_JWT_PUBLIC_KEY_PATH", ""),
+		PrivateKey:      env.String("SP_JWT_PRIVATE_KEY", ""),
+		PublicKey:       env.String("SP_JWT_PUBLIC_KEY", ""),
+
+		Issuer:         env.String("SP_JWT_ISSUER", env.String("APP_URL", "")),
+		Audience:       env.String("SP_JWT_AUDIENCE", ""),
+		AccessTTLMin:   env.Int("SP_JWT_ACCESS_TTL_MINUTES", 15),
+		RefreshTTLDays: env.Int("SP_JWT_REFRESH_TTL_DAYS", 60),
+		ClockSkewSecs:  skew,
+
+		RefreshHashKey:   env.String("SP_JWT_REFRESH_HASH_KEY", ""),
+		RefreshHashKeyID: env.String("SP_JWT_HASH_KEY_ID", "default"),
+		ReuseDetection:   env.String("SP_JWT_REUSE_DETECTION", "revoke_session"),
+
+		RefreshTransport:      strings.ToLower(env.String("SP_JWT_REFRESH_TRANSPORT", "cookie")),
+		RefreshCookieName:     env.String("SP_JWT_REFRESH_COOKIE_NAME", "sp_refresh_token"),
+		RefreshCookiePath:     env.String("SP_JWT_REFRESH_COOKIE_PATH", ""),
+		RefreshCookieSameSite: strings.ToLower(env.String("SP_JWT_REFRESH_COOKIE_SAME_SITE", "strict")),
+		RefreshCookieSecure:   env.Bool("SP_JWT_REFRESH_COOKIE_SECURE", true),
+		secureSet:             secureSet,
+		RefreshCookieDomain:   env.String("SP_JWT_REFRESH_COOKIE_DOMAIN", ""),
+		CSRFEnabled:           env.Bool("SP_JWT_REFRESH_CSRF_ENABLED", true),
+		CSRFCookie:            env.String("SP_JWT_REFRESH_CSRF_COOKIE", "sp_csrf"),
+		CSRFHeader:            env.String("SP_JWT_REFRESH_CSRF_HEADER", "X-SP-CSRF"),
+
+		TokenEndpointsEnabled:  env.Bool("SP_JWT_TOKEN_ENDPOINTS_ENABLED", false),
+		TokenEndpointsPrefix:   strings.Trim(env.String("SP_JWT_TOKEN_ENDPOINTS_ROUTE_PREFIX", "auth"), "/"),
+		TokenEndpointsEnvelope: envelope.Normalize(env.String("SP_JWT_TOKEN_ENDPOINTS_RESPONSE_ENVELOPE", "raw")),
+
+		JWKSEnabled: env.Bool("SP_JWT_JWKS_ENABLED", true),
+		JWKSRoute:   env.String("SP_JWT_JWKS_ROUTE", "/.well-known/sp-jwt-auth/jwks.json"),
+
+		OTPEnabled:            env.Bool("SP_JWT_OTP_ENABLED", false),
+		TOTPEnabled:           env.Bool("SP_JWT_TOTP_ENABLED", false),
+		TOTPEncryptionKey:     env.String("SP_JWT_TOTP_ENCRYPTION_KEY", ""),
+		FFOTPEnabled:          env.Bool("SP_JWT_FFOTP_ENABLED", false),
+		FFOTPTestMode:         env.Bool("SP_JWT_FFOTP_TEST_MODE", false),
+		FFOTPResponseEnvelope: envelope.Normalize(env.String("SP_JWT_FFOTP_RESPONSE_ENVELOPE", "raw")),
+
+		Store:         strings.ToLower(env.String("SP_JWT_STORE", "database")),
+		SchedulePrune: env.Bool("SP_JWT_SCHEDULE_PRUNE", false),
+	}
+}
+
+// String is redacted: it never prints a key, hash key or PEM.
+func (c Config) String() string {
+	return fmt.Sprintf("spjwt.Config{alg=%s kid=%s issuer=%s store=%s}", c.Algorithm, c.ActiveKID, c.Issuer, c.Store)
+}
+
+// GoString keeps %#v redacted too.
+func (c Config) GoString() string { return c.String() }
+
+// IsLocalEnv reports whether APP_ENV allows dev-only features.
+func IsLocalEnv(appEnv string) bool {
+	switch strings.ToLower(appEnv) {
+	case "local", "testing", "dev", "development":
+		return true
+	}
+	return false
+}
+
+// Validate runs the strict startup checks. Errors name the config key only,
+// never a value. have reports whether an extra capability was supplied.
+func (c Config) Validate(reg *envelope.Registry, hasResolver, hasOTP bool) error {
+	var errs []error
+	bad := func(key, why string) { errs = append(errs, fmt.Errorf("sp-jwt: %s %s", key, why)) }
+
+	if c.ActiveKID == "" {
+		bad("SP_JWT_ACTIVE_KID", "is required")
+	}
+	if c.PrivateKeyPath == "" && c.PublicKeyPath == "" && c.PrivateKey == "" && c.PublicKey == "" {
+		bad("SP_JWT_PRIVATE_KEY_PATH", "is required (or SP_JWT_PUBLIC_KEY_PATH / SP_JWT_PRIVATE_KEY / SP_JWT_PUBLIC_KEY)")
+	}
+	if hashKeyLen(c.RefreshHashKey) < 32 {
+		bad("SP_JWT_REFRESH_HASH_KEY", "must be at least 32 bytes")
+	}
+	switch c.RefreshTransport {
+	case "cookie", "body", "both":
+	default:
+		bad("SP_JWT_REFRESH_TRANSPORT", "must be cookie, body or both")
+	}
+	if c.RefreshCookieSameSite == "none" && c.secureSet && !c.RefreshCookieSecure {
+		bad("SP_JWT_REFRESH_COOKIE_SECURE", "must be true when SP_JWT_REFRESH_COOKIE_SAME_SITE is none")
+	}
+	if c.FFOTPTestMode && !IsLocalEnv(c.AppEnv) {
+		bad("SP_JWT_FFOTP_TEST_MODE", "is only allowed when APP_ENV is local, testing, dev or development")
+	}
+	if c.Store == "memory" && !IsLocalEnv(c.AppEnv) {
+		bad("SP_JWT_STORE", "memory is only allowed when APP_ENV is local, testing, dev or development")
+	} else if c.Store != "memory" && c.Store != "database" {
+		bad("SP_JWT_STORE", "must be database or memory")
+	}
+	if !reg.Has(c.TokenEndpointsEnvelope) {
+		bad("SP_JWT_TOKEN_ENDPOINTS_RESPONSE_ENVELOPE", "names an envelope nobody registered (spjwt.WithEnvelope)")
+	}
+	if !reg.Has(c.FFOTPResponseEnvelope) {
+		bad("SP_JWT_FFOTP_RESPONSE_ENVELOPE", "names an envelope nobody registered (spjwt.WithEnvelope)")
+	}
+	if c.TokenEndpointsEnabled && !hasResolver {
+		bad("SP_JWT_TOKEN_ENDPOINTS_ENABLED", "needs a SubjectResolver (spjwt.WithSubjectResolver)")
+	}
+	if (c.OTPEnabled || c.FFOTPEnabled) && !hasOTP {
+		bad("SP_JWT_OTP_ENABLED", "or SP_JWT_FFOTP_ENABLED needs an OTPSender (spjwt.WithOTPSender)")
+	}
+	if c.TOTPEnabled && c.TOTPEncryptionKey == "" {
+		bad("SP_JWT_TOTP_ENCRYPTION_KEY", "is required when SP_JWT_TOTP_ENABLED is true")
+	}
+	return errors.Join(errs...)
+}
+
+// hashKeyLen is the byte length of the key: base64:-prefixed keys are decoded.
+func hashKeyLen(key string) int {
+	if rest, ok := strings.CutPrefix(key, "base64:"); ok {
+		if b, err := base64.StdEncoding.DecodeString(rest); err == nil {
+			return len(b)
+		}
+		return 0
+	}
+	return len(key)
+}

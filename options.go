@@ -1,0 +1,67 @@
+package spjwt
+
+import (
+	"context"
+
+	"go.laravel.com/auth"
+
+	"github.com/sopheak/sp-jwt-go/envelope"
+)
+
+// Option configures the package. Options are applied on every Register to a
+// fresh state, so a Package value can register on several applications.
+type Option func(*settings)
+
+type settings struct {
+	resolver any // SubjectResolver[U]
+	envelope *envelope.Registry
+	envErr   error
+	otp      OTPSender
+
+	sessions, mfa, devices, oauth bool
+}
+
+// SubjectResolver loads the host user for a verified subject. The host user type
+// must satisfy auth.Authenticatable (AuthIdentifier, AuthPassword,
+// AuthRememberToken); the last two may return "". The method set is provisional
+// until the guards land (Task 4).
+type SubjectResolver[U auth.Authenticatable] interface {
+	FindByID(ctx context.Context, id string) (*U, error)
+}
+
+// OTPSender delivers one-time codes (email/SMS), supplied by the host.
+type OTPSender interface {
+	Send(ctx context.Context, destination, channel, code string) error
+}
+
+// WithSubjectResolver sets how verified subjects become host users.
+func WithSubjectResolver[U auth.Authenticatable](r SubjectResolver[U]) Option {
+	return func(s *settings) { s.resolver = r }
+}
+
+// WithEnvelope registers a custom success envelope under name, the value of
+// SP_JWT_TOKEN_ENDPOINTS_RESPONSE_ENVELOPE / SP_JWT_FFOTP_RESPONSE_ENVELOPE.
+func WithEnvelope(name string, e envelope.Envelope) Option {
+	return func(s *settings) {
+		if err := s.envelope.Register(name, e); err != nil && s.envErr == nil {
+			s.envErr = err
+		}
+	}
+}
+
+// WithOTPSender sets the code delivery used by OTP and first-factor OTP.
+func WithOTPSender(o OTPSender) Option { return func(s *settings) { s.otp = o } }
+
+// Module options: stubs until their tasks land. They record intent only.
+
+// WithSessions enables the session module (stub).
+func WithSessions() Option { return func(s *settings) { s.sessions = true } }
+
+// WithMFA enables the MFA module (stub).
+func WithMFA() Option { return func(s *settings) { s.mfa = true } }
+
+// WithDevices enables the devices module (stub).
+func WithDevices() Option { return func(s *settings) { s.devices = true } }
+
+// WithOAuthServer enables the OAuth server module (stub).
+func WithOAuthServer() Option { return func(s *settings) { s.oauth = true } }
