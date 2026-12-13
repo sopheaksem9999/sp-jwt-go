@@ -43,18 +43,7 @@ func (p *Package) buildTokens() (*token.Service, error) {
 	} else {
 		st = sqlstore.New(cfg.IDType)
 	}
-	others := make([]token.HashKey, 0, len(cfg.LegacyHashKeys)+len(cfg.CompromisedHashKeyIDs))
-	for _, item := range cfg.LegacyHashKeys {
-		id, key, ok := strings.Cut(item, "=")
-		if !ok || id == "" || key == "" {
-			return nil, errors.New("sp-jwt: SP_JWT_LEGACY_HASH_KEYS entries must look like id=key")
-		}
-		others = append(others, token.HashKey{ID: id, Key: key, State: token.KeyLegacy})
-	}
-	for _, id := range cfg.CompromisedHashKeyIDs {
-		others = append(others, token.HashKey{ID: id, State: token.KeyCompromised})
-	}
-	hasher, err := token.NewSecretHasher(token.HashKey{ID: cfg.RefreshHashKeyID, Key: cfg.RefreshHashKey, State: token.KeyActive}, others...)
+	hasher, err := buildHasher(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -67,4 +56,20 @@ func (p *Package) buildTokens() (*token.Service, error) {
 		AccessTTL: time.Duration(cfg.AccessTTLMin) * time.Minute, RefreshTTL: time.Duration(cfg.RefreshTTLDays) * 24 * time.Hour,
 		ClockSkewSeconds: cfg.ClockSkewSecs, Reuse: reuse, LastUsedInterval: time.Duration(cfg.LastUsedIntervalMin) * time.Minute,
 	})
+}
+
+// buildHasher builds the HMAC hasher from the hash-key settings.
+func buildHasher(cfg Config) (*token.SecretHasher, error) {
+	others := make([]token.HashKey, 0, len(cfg.LegacyHashKeys)+len(cfg.CompromisedHashKeyIDs))
+	for _, item := range cfg.LegacyHashKeys {
+		id, key, ok := strings.Cut(item, "=")
+		if !ok || id == "" || key == "" {
+			return nil, errors.New("sp-jwt: SP_JWT_LEGACY_HASH_KEYS entries must look like id=key")
+		}
+		others = append(others, token.HashKey{ID: id, Key: key, State: token.KeyLegacy})
+	}
+	for _, id := range cfg.CompromisedHashKeyIDs {
+		others = append(others, token.HashKey{ID: id, State: token.KeyCompromised})
+	}
+	return token.NewSecretHasher(token.HashKey{ID: cfg.RefreshHashKeyID, Key: cfg.RefreshHashKey, State: token.KeyActive}, others...)
 }

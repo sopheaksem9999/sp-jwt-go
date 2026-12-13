@@ -3,7 +3,6 @@ package spjwt
 
 import (
 	"context"
-	"os"
 	"strings"
 	"sync"
 
@@ -14,6 +13,7 @@ import (
 	"github.com/sopheak/sp-jwt-go/commands"
 	"github.com/sopheak/sp-jwt-go/envelope"
 	"github.com/sopheak/sp-jwt-go/handlers"
+	"github.com/sopheak/sp-jwt-go/internal/args"
 	"github.com/sopheak/sp-jwt-go/migrations"
 	"github.com/sopheak/sp-jwt-go/signing"
 	"github.com/sopheak/sp-jwt-go/store/memory"
@@ -49,9 +49,6 @@ func (p *Package) Envelopes() *envelope.Registry { return p.state.envelope }
 // From returns the package registered on the running application.
 func From(ctx context.Context) *Package { return laravel.ServicesOf[*Package](ctx) }
 
-// argsFunc returns the process arguments; tests replace it.
-var argsFunc = func() []string { return os.Args[1:] }
-
 // unconfiguredCommands run without the strict checks (Registrar has no command
 // accessor in v0.3.0, so the name comes from os.Args). Includes the PHP aliases.
 var unconfiguredCommands = map[string]bool{
@@ -84,7 +81,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	if st.envErr != nil {
 		return st.envErr
 	}
-	if !skipStrict(argsFunc()) {
+	if !skipStrict(args.Func()) {
 		if err := cfg.Validate(st.envelope, st.resolver != nil, st.otp != nil); err != nil {
 			return err
 		}
@@ -100,11 +97,15 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	app.Commands(
 		&commands.Keys{Current: p.currentKeys},
 		&commands.JWKS{Repository: p.Keys},
+		&commands.Validate{Report: p.validateReport},
 	)
 	if cfg.JWKSEnabled {
 		app.Bare(func(route *routing.Router, _ *config.Config) {
 			route.Middleware(handlers.NoStore()).Get(jwksPath(cfg.JWKSRoute), handlers.JWKS(p.Keys))
 		})
+	}
+	if cfg.TokenEndpointsEnabled {
+		p.mountTokenRoutes(app, cfg, st)
 	}
 	return nil
 }

@@ -14,17 +14,20 @@ type Option func(*settings)
 
 type settings struct {
 	resolver any // SubjectResolver[U]
-	envelope *envelope.Registry
-	envErr   error
-	otp      OTPSender
+	// userExists is the type-erased lookup of the resolver, for package routes
+	// that cannot be generic (revoke checks the bearer's user like PHP's guard).
+	userExists func(ctx context.Context, id string) (bool, error)
+	envelope   *envelope.Registry
+	envErr     error
+	otp        OTPSender
 
 	sessions, mfa, devices, oauth bool
 }
 
 // SubjectResolver loads the host user for a verified subject. The host user type
 // must satisfy auth.Authenticatable (AuthIdentifier, AuthPassword,
-// AuthRememberToken); the last two may return "". The method set is provisional
-// until the guards land (Task 4).
+// AuthRememberToken); the last two may return "". FindByID returns nil, nil for
+// an unknown id (a 401); an error is a 500.
 type SubjectResolver[U auth.Authenticatable] interface {
 	FindByID(ctx context.Context, id string) (*U, error)
 }
@@ -36,7 +39,13 @@ type OTPSender interface {
 
 // WithSubjectResolver sets how verified subjects become host users.
 func WithSubjectResolver[U auth.Authenticatable](r SubjectResolver[U]) Option {
-	return func(s *settings) { s.resolver = r }
+	return func(s *settings) {
+		s.resolver = r
+		s.userExists = func(ctx context.Context, id string) (bool, error) {
+			u, err := r.FindByID(ctx, id)
+			return u != nil && err == nil, err
+		}
+	}
 }
 
 // WithEnvelope registers a custom success envelope under name, the value of

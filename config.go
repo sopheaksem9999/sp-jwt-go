@@ -107,7 +107,7 @@ func ReadConfig(env *config.Env) Config {
 		IDType:              strings.ToLower(env.String("SP_JWT_ID_TYPE", "integer")),
 		LastUsedIntervalMin: max(0, env.Int("SP_JWT_LAST_USED_INTERVAL_MINUTES", 0)),
 
-		RefreshTransport:      strings.ToLower(env.String("SP_JWT_REFRESH_TRANSPORT", "cookie")),
+		RefreshTransport:      strings.ToLower(env.String("SP_JWT_REFRESH_TRANSPORT", "body")),
 		RefreshCookieName:     env.String("SP_JWT_REFRESH_COOKIE_NAME", "sp_refresh_token"),
 		RefreshCookiePath:     env.String("SP_JWT_REFRESH_COOKIE_PATH", ""),
 		RefreshCookieSameSite: strings.ToLower(env.String("SP_JWT_REFRESH_COOKIE_SAME_SITE", "strict")),

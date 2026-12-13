@@ -39,10 +39,3 @@ func jwksDocument(repo Repository) ([]byte, error) {
 type rawJSON []byte
 
 func (b rawJSON) MarshalJSON() ([]byte, error) { return b, nil }
-
-// NoStore sets Cache-Control: no-store on every response, errors included.
-func NoStore() web.Middleware {
-	return web.MiddlewareFunc(func(r *web.Request, next web.Next) *web.Response {
-		return next(r).WithHeader("Cache-Control", "no-store")
-	})
-}
