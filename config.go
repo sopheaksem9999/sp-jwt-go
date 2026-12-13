@@ -17,14 +17,15 @@ import (
 type Config struct {
 	AppEnv string // APP_ENV
 
-	Algorithm       string   // SP_JWT_ALGORITHM
-	ActiveKID       string   // SP_JWT_ACTIVE_KID (fallback SP_JWT_KEY_ID)
-	PreviousKIDs    []string // SP_JWT_PREVIOUS_KIDS
-	CompromisedKIDs []string // SP_JWT_COMPROMISED_KIDS
-	PrivateKeyPath  string   // SP_JWT_PRIVATE_KEY_PATH
-	PublicKeyPath   string   // SP_JWT_PUBLIC_KEY_PATH
-	PrivateKey      string   // SP_JWT_PRIVATE_KEY (PEM value, secret)
-	PublicKey       string   // SP_JWT_PUBLIC_KEY (PEM value)
+	Algorithm        string   // SP_JWT_ALGORITHM
+	ActiveKID        string   // SP_JWT_ACTIVE_KID (fallback SP_JWT_KEY_ID)
+	PreviousKIDs     []string // SP_JWT_PREVIOUS_KIDS
+	CompromisedKIDs  []string // SP_JWT_COMPROMISED_KIDS
+	PrivateKeyPath   string   // SP_JWT_PRIVATE_KEY_PATH
+	PublicKeyPath    string   // SP_JWT_PUBLIC_KEY_PATH
+	PrivateKey       string   // SP_JWT_PRIVATE_KEY (PEM value, secret)
+	PublicKey        string   // SP_JWT_PUBLIC_KEY (PEM value)
+	PreviousKeyPaths []string // SP_JWT_PREVIOUS_KEY_PATHS: kid=public-key-path (Go extension)
 
 	Issuer         string // SP_JWT_ISSUER (fallback APP_URL)
 	Audience       string // SP_JWT_AUDIENCE
@@ -74,15 +75,16 @@ func ReadConfig(env *config.Env) Config {
 		skew = 0
 	}
 	return Config{
-		AppEnv:          strings.ToLower(env.String("APP_ENV", "production")),
-		Algorithm:       env.String("SP_JWT_ALGORITHM", "RS256"),
-		ActiveKID:       kid,
-		PreviousKIDs:    env.List("SP_JWT_PREVIOUS_KIDS"),
-		CompromisedKIDs: env.List("SP_JWT_COMPROMISED_KIDS"),
-		PrivateKeyPath:  env.String("SP_JWT_PRIVATE_KEY_PATH", ""),
-		PublicKeyPath:   env.String("SP_JWT_PUBLIC_KEY_PATH", ""),
-		PrivateKey:      env.String("SP_JWT_PRIVATE_KEY", ""),
-		PublicKey:       env.String("SP_JWT_PUBLIC_KEY", ""),
+		AppEnv:           strings.ToLower(env.String("APP_ENV", "production")),
+		Algorithm:        env.String("SP_JWT_ALGORITHM", "RS256"),
+		ActiveKID:        kid,
+		PreviousKIDs:     env.List("SP_JWT_PREVIOUS_KIDS"),
+		CompromisedKIDs:  env.List("SP_JWT_COMPROMISED_KIDS"),
+		PrivateKeyPath:   env.String("SP_JWT_PRIVATE_KEY_PATH", ""),
+		PublicKeyPath:    env.String("SP_JWT_PUBLIC_KEY_PATH", ""),
+		PrivateKey:       env.String("SP_JWT_PRIVATE_KEY", ""),
+		PublicKey:        env.String("SP_JWT_PUBLIC_KEY", ""),
+		PreviousKeyPaths: env.List("SP_JWT_PREVIOUS_KEY_PATHS"),
 
 		Issuer:         env.String("SP_JWT_ISSUER", env.String("APP_URL", "")),
 		Audience:       env.String("SP_JWT_AUDIENCE", ""),

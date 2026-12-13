@@ -5,10 +5,16 @@ import (
 	"context"
 	"os"
 	"strings"
+	"sync"
 
 	"go.laravel.com"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
 
+	"github.com/sopheak/sp-jwt-go/commands"
 	"github.com/sopheak/sp-jwt-go/envelope"
+	"github.com/sopheak/sp-jwt-go/handlers"
+	"github.com/sopheak/sp-jwt-go/signing"
 )
 
 // Package implements laravel.Package.
@@ -16,6 +22,11 @@ type Package struct {
 	options []Option
 	cfg     Config
 	state   settings
+
+	mu      sync.Mutex
+	repo    *signing.Repository
+	repoErr error
+	loaded  bool
 }
 
 // New builds the package. Options apply on Register.
@@ -70,7 +81,20 @@ func (p *Package) Register(app *laravel.Registrar) error {
 			return err
 		}
 	}
+	p.mu.Lock()
 	p.cfg, p.state = cfg, st
+	p.repo, p.repoErr, p.loaded = nil, nil, false // assign, never append: Register may run twice
+	p.mu.Unlock()
+
 	app.Services(p)
+	app.Commands(
+		&commands.Keys{Current: p.currentKeys},
+		&commands.JWKS{Repository: p.Keys},
+	)
+	if cfg.JWKSEnabled {
+		app.Bare(func(route *routing.Router, _ *config.Config) {
+			route.Middleware(handlers.NoStore()).Get(jwksPath(cfg.JWKSRoute), handlers.JWKS(p.Keys))
+		})
+	}
 	return nil
 }

@@ -1,0 +1,54 @@
+{
+    "claims": {
+        "iss": "https://api.example.com",
+        "aud": "https://app.example.com",
+        "sub": "42",
+        "iat": 1765335600,
+        "nbf": 1765335600,
+        "exp": 1765336500,
+        "jti": "01941f00-1234-7000-8000-000000000001",
+        "sid": "01941f00-1234-7000-8000-000000000002",
+        "scopes": [
+            "records:read"
+        ],
+        "subject": {
+            "type": "user",
+            "id": "42"
+        }
+    },
+    "rs256": {
+        "kid": "php-rs256",
+        "public_pem": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvxYd3D/mOnZMD0cHO0fa\nW4jYNnUb+1KaQ/YzOsvpzPAYctXFxW8ehckJQ/NJxaVH+dbjne5wX5A2NDp2GOIF\n6dtefiePkPvsRI7krbTzhW6M8bOMOaEdEu+4byJ29KU7KtUeXCMECF78swl8xiHT\n6SYC81My4coCbnryOqoOt1MHJm4E4vzGYsXnsDhH+IHaAeEV9lZMb+yPd39gWJ4G\nHIAeIzg1kpM9KknB26Kn3He+S1lWK81xtOWQbYnnk6Y4hCCHUp2lnR5/05mOknrd\nhKWGMxM0hwK/lmatKuC/rhSceH/MSksJVBQpFaY9iEYiI/4L2fzf9S23919f1DAS\nOwIDAQAB\n-----END PUBLIC KEY-----\n",
+        "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6InBocC1yczI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLmNvbSIsImF1ZCI6Imh0dHBzOi8vYXBwLmV4YW1wbGUuY29tIiwic3ViIjoiNDIiLCJpYXQiOjE3NjUzMzU2MDAsIm5iZiI6MTc2NTMzNTYwMCwiZXhwIjoxNzY1MzM2NTAwLCJqdGkiOiIwMTk0MWYwMC0xMjM0LTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0MWYwMC0xMjM0LTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJzY29wZXMiOlsicmVjb3JkczpyZWFkIl0sInN1YmplY3QiOnsidHlwZSI6InVzZXIiLCJpZCI6IjQyIn19.uMcjdbwXNiWq17IPshVtAkyXcnQhTKd1QF2_2LZl5jV5XsvA0zupLDk24e34kii-aLIZe-jgnkFBB2iwUx-OpMUIFbNKmqRcfZ0q-KMy4j81w84uB9bDd5TuNO6uB9gNTcKAT-TaXh1KpSTHzI14Um-Q16oHBtM9bKPGnuCvna_vk5COsU3393N8eacvRB0H-26VGhWSismhqHeNDiOBmrYUUqSP_szueN049NNPu2b6f0OCZ6H5_rQp5Ltc6ng8SkM6mKhUR_0veU0Ch5V2l53ia9o0dLF-zxIEjQ3N0g-47oP1dPEj3a-kS0IGrQFGsG1qNdbk8x2O5vzEJN6W3A",
+        "jwks": {
+            "keys": [
+                {
+                    "kty": "RSA",
+                    "use": "sig",
+                    "kid": "php-rs256",
+                    "alg": "RS256",
+                    "n": "vxYd3D_mOnZMD0cHO0faW4jYNnUb-1KaQ_YzOsvpzPAYctXFxW8ehckJQ_NJxaVH-dbjne5wX5A2NDp2GOIF6dtefiePkPvsRI7krbTzhW6M8bOMOaEdEu-4byJ29KU7KtUeXCMECF78swl8xiHT6SYC81My4coCbnryOqoOt1MHJm4E4vzGYsXnsDhH-IHaAeEV9lZMb-yPd39gWJ4GHIAeIzg1kpM9KknB26Kn3He-S1lWK81xtOWQbYnnk6Y4hCCHUp2lnR5_05mOknrdhKWGMxM0hwK_lmatKuC_rhSceH_MSksJVBQpFaY9iEYiI_4L2fzf9S23919f1DASOw",
+                    "e": "AQAB"
+                }
+            ]
+        }
+    },
+    "es256": {
+        "kid": "php-es256",
+        "public_pem": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE0h+LS5vqdu64k/WevOmYC+3ba2KG\naSRMS/WSt3RqCcDmgJ7uOs6QWXRlMzDZchqTkmRdNwzvYE+eQ/jlZ1mH1A==\n-----END PUBLIC KEY-----\n",
+        "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJFUzI1NiIsImtpZCI6InBocC1lczI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLmNvbSIsImF1ZCI6Imh0dHBzOi8vYXBwLmV4YW1wbGUuY29tIiwic3ViIjoiNDIiLCJpYXQiOjE3NjUzMzU2MDAsIm5iZiI6MTc2NTMzNTYwMCwiZXhwIjoxNzY1MzM2NTAwLCJqdGkiOiIwMTk0MWYwMC0xMjM0LTcwMDAtODAwMC0wMDAwMDAwMDAwMDEiLCJzaWQiOiIwMTk0MWYwMC0xMjM0LTcwMDAtODAwMC0wMDAwMDAwMDAwMDIiLCJzY29wZXMiOlsicmVjb3JkczpyZWFkIl0sInN1YmplY3QiOnsidHlwZSI6InVzZXIiLCJpZCI6IjQyIn19.D1dRt0pNxWQENy_18nhZ_FMQihdzYpkI3X0XJXd6AN_TTESdDephIRJnvzO7CRGuiLmF-MTjZxZxAI4_AqNpxA",
+        "jwks": {
+            "keys": [
+                {
+                    "kty": "EC",
+                    "use": "sig",
+                    "kid": "php-es256",
+                    "alg": "ES256",
+                    "crv": "P-256",
+                    "x": "0h-LS5vqdu64k_WevOmYC-3ba2KGaSRMS_WSt3RqCcA",
+                    "y": "5oCe7jrOkFl0ZTMw2XIak5JkXTcM72BPnkP45WdZh9Q"
+                }
+            ]
+        }
+    }
+}

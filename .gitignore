@@ -3,3 +3,4 @@ bin/
 *.key
 .env*
 !.env.example
+!testdata/php/es256-private.pem
