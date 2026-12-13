@@ -17,7 +17,7 @@ func (p *Package) validateReport(context.Context) commands.Report {
 	p.mu.Unlock()
 
 	var rep commands.Report
-	err := cfg.Validate(st.envelope, st.resolver != nil, st.otp != nil)
+	err := errors.Join(cfg.Validate(st.envelope, st.resolver != nil, st.otp != nil), cfg.validateFFOTP(st.ffResolver != nil))
 	var multi interface{ Unwrap() []error }
 	if errors.As(err, &multi) {
 		for _, e := range multi.Unwrap() {

@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/sopheak/sp-jwt-go/envelope"
+	"github.com/sopheak/sp-jwt-go/modules/ffotp"
 )
 
 // Option configures the package. Options are applied on every Register to a
@@ -21,6 +22,7 @@ type settings struct {
 	envelope   *envelope.Registry
 	envErr     error
 	otp        OTPSender
+	ffResolver ffotp.UserResolver
 
 	// sessionMiddleware runs after the guard on the session routes (PHP
 	// session_routes.middleware, e.g. a throttle).

@@ -234,6 +234,26 @@ func start(_ context.Context, o options) (*server, error) {
 	}
 	opts := []spjwt.Option{spjwt.WithSubjectResolver[user](dir)}
 	capture := &otpCapture{latest: map[string]string{}}
+	// CONTRACT_OTP=1: first-factor OTP on, in test mode with a random fixed code (nothing is
+	// delivered), the seeded OTP user answering to every destination. The JS otp suite reads
+	// SP_CONTRACT_OTP_DESTINATION; SP_CONTRACT_OTP_CODE is the code a verify must carry.
+	otpOn := os.Getenv("CONTRACT_OTP") == "1"
+	var otpDest, otpCode string
+	if otpOn {
+		otpDest, otpCode = "otp@example.test", randomDigits(6)
+		if v := strings.TrimSpace(os.Getenv("SP_CONTRACT_OTP_DESTINATION")); v != "" {
+			otpDest = v
+		}
+		if v := strings.TrimSpace(os.Getenv("SP_CONTRACT_OTP_CODE")); v != "" {
+			otpCode = v
+		}
+		otpUserID := dir.add(otpDest, randomHex(16), false)
+		settings["SP_JWT_FFOTP_ENABLED"] = "true"
+		settings["SP_JWT_FFOTP_TEST_MODE"] = "true"
+		settings["SP_JWT_FFOTP_TEST_CODE"] = otpCode
+		settings["SP_JWT_FFOTP_RESEND_COOLDOWN_SECONDS"] = "0"
+		opts = append(opts, spjwt.WithFirstFactorOTP(otpHost{id: otpUserID, email: otpDest}), spjwt.WithOTPSender(capture))
+	}
 	if mfaOn {
 		// MFA: OTP and TOTP on, a random TOTP key (never written anywhere), codes "delivered" to capture.
 		settings["SP_JWT_MFA_ENABLED"] = "true"
@@ -291,6 +311,9 @@ func start(_ context.Context, o options) (*server, error) {
 		if mfaOn {
 			lines = append(lines, "SP_CONTRACT_MFA_EMAIL="+mfaEmail, "SP_CONTRACT_MFA_PASSWORD="+mfaPassword)
 		}
+		if otpOn {
+			lines = append(lines, "SP_CONTRACT_OTP_DESTINATION="+otpDest, "SP_CONTRACT_OTP_CODE="+otpCode)
+		}
 		// The gate stops reading the credentials at this line.
 		lines = append(lines, "SP_CONTRACT_END=1")
 		for _, line := range lines {
@@ -298,6 +321,18 @@ func start(_ context.Context, o options) (*server, error) {
 		}
 	}
 	return s, nil
+}
+
+// randomDigits returns n random decimal digits.
+func randomDigits(n int) string {
+	b := make([]byte, n)
+	if _, err := rand.Read(b); err != nil {
+		panic("contract: no randomness: " + err.Error())
+	}
+	for i := range b {
+		b[i] = '0' + b[i]%10
+	}
+	return string(b)
 }
 
 func randomBase64Key() string {

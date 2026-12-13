@@ -21,7 +21,8 @@ type Store struct {
 	mu      sync.Mutex // guards the maps
 	access  map[string]store.AccessRecord
 	refresh map[string]store.RefreshRecord
-	m       *mfaState // the MFA tables, created on first use (guarded by mu)
+	m       *mfaState   // the MFA tables, created on first use (guarded by mu)
+	f       *ffotpState // the first-factor OTP table, created on first use (guarded by mu)
 }
 
 type txKey struct{}

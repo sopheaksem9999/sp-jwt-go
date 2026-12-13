@@ -69,7 +69,7 @@ type Config struct {
 	OTPMaxAttempts     int  // SP_JWT_OTP_MAX_ATTEMPTS
 
 	TOTPEnabled       bool   // SP_JWT_TOTP_ENABLED
-	TOTPEncryptionKey string // SP_JWT_TOTP_ENCRYPTION_KEY (secret): base64: + 32 bytes, never APP_KEY
+	TOTPEncryptionKey string // SP_JWT_TOTP_ENCRYPTION_KEY (secret): 32 raw bytes or base64: + 32 bytes, never APP_KEY
 	TOTPIssuer        string // SP_JWT_TOTP_ISSUER (fallback APP_NAME, then Laravel)
 	TOTPDigits        int    // SP_JWT_TOTP_DIGITS, clamped 6..10
 	TOTPPeriod        int    // SP_JWT_TOTP_PERIOD seconds
@@ -78,9 +78,23 @@ type Config struct {
 	TOTPLockoutMin    int    // SP_JWT_TOTP_LOCKOUT_MINUTES
 	TOTPRecoveryCodes int    // SP_JWT_TOTP_RECOVERY_CODES
 
-	FFOTPEnabled          bool   // SP_JWT_FFOTP_ENABLED
-	FFOTPTestMode         bool   // SP_JWT_FFOTP_TEST_MODE
-	FFOTPResponseEnvelope string // SP_JWT_FFOTP_RESPONSE_ENVELOPE
+	FFOTPEnabled          bool     // SP_JWT_FFOTP_ENABLED
+	FFOTPTestMode         bool     // SP_JWT_FFOTP_TEST_MODE
+	FFOTPResponseEnvelope string   // SP_JWT_FFOTP_RESPONSE_ENVELOPE
+	FFOTPPrefix           string   // SP_JWT_FFOTP_ROUTE_PREFIX, default otp
+	FFOTPDigits           int      // SP_JWT_FFOTP_DIGITS
+	FFOTPTTLMin           int      // SP_JWT_FFOTP_TTL_MINUTES
+	FFOTPMaxAttempts      int      // SP_JWT_FFOTP_MAX_ATTEMPTS
+	FFOTPCooldownSecs     int      // SP_JWT_FFOTP_RESEND_COOLDOWN_SECONDS
+	FFOTPTestCode         string   // SP_JWT_FFOTP_TEST_CODE (secret-ish; only with test mode)
+	FFOTPTestCodes        string   // SP_JWT_FFOTP_TEST_CODES: destination:code,... (only with test mode)
+	FFOTPLimitDest        int      // SP_JWT_FFOTP_LIMIT_REQUEST_DESTINATION
+	FFOTPLimitIP          int      // SP_JWT_FFOTP_LIMIT_REQUEST_IP
+	FFOTPLimitVerifyIP    int      // SP_JWT_FFOTP_LIMIT_VERIFY_IP
+	FFOTPLimitDecayMin    int      // SP_JWT_FFOTP_LIMIT_DECAY_MINUTES
+	FFOTPDefaultScopes    []string // SP_JWT_FFOTP_DEFAULT_SCOPES (Go env; PHP config array), default *
+	FFOTPPurposes         []string // SP_JWT_FFOTP_PURPOSES (Go env), empty = any
+	FFOTPRequestedTypes   []string // SP_JWT_FFOTP_REQUESTED_TYPES (Go env), empty = any
 
 	NewDeviceEvent       bool   // SP_JWT_NEW_DEVICE_EVENT
 	SessionRoutesEnabled bool   // SP_JWT_SESSION_ROUTES_ENABLED
@@ -163,6 +177,20 @@ func ReadConfig(env *config.Env) Config {
 		FFOTPEnabled:          env.Bool("SP_JWT_FFOTP_ENABLED", false),
 		FFOTPTestMode:         env.Bool("SP_JWT_FFOTP_TEST_MODE", false),
 		FFOTPResponseEnvelope: envelope.Normalize(env.String("SP_JWT_FFOTP_RESPONSE_ENVELOPE", "raw")),
+		FFOTPPrefix:           strings.Trim(env.String("SP_JWT_FFOTP_ROUTE_PREFIX", "otp"), "/"),
+		FFOTPDigits:           env.Int("SP_JWT_FFOTP_DIGITS", 6),
+		FFOTPTTLMin:           env.Int("SP_JWT_FFOTP_TTL_MINUTES", 5),
+		FFOTPMaxAttempts:      env.Int("SP_JWT_FFOTP_MAX_ATTEMPTS", 5),
+		FFOTPCooldownSecs:     env.Int("SP_JWT_FFOTP_RESEND_COOLDOWN_SECONDS", 60),
+		FFOTPTestCode:         env.String("SP_JWT_FFOTP_TEST_CODE", ""),
+		FFOTPTestCodes:        env.String("SP_JWT_FFOTP_TEST_CODES", ""),
+		FFOTPLimitDest:        env.Int("SP_JWT_FFOTP_LIMIT_REQUEST_DESTINATION", 5),
+		FFOTPLimitIP:          env.Int("SP_JWT_FFOTP_LIMIT_REQUEST_IP", 20),
+		FFOTPLimitVerifyIP:    env.Int("SP_JWT_FFOTP_LIMIT_VERIFY_IP", 30),
+		FFOTPLimitDecayMin:    env.Int("SP_JWT_FFOTP_LIMIT_DECAY_MINUTES", 60),
+		FFOTPDefaultScopes:    env.List("SP_JWT_FFOTP_DEFAULT_SCOPES"),
+		FFOTPPurposes:         env.List("SP_JWT_FFOTP_PURPOSES"),
+		FFOTPRequestedTypes:   env.List("SP_JWT_FFOTP_REQUESTED_TYPES"),
 
 		NewDeviceEvent:       env.Bool("SP_JWT_NEW_DEVICE_EVENT", false),
 		SessionRoutesEnabled: env.Bool("SP_JWT_SESSION_ROUTES_ENABLED", false),
@@ -246,8 +274,9 @@ func (c Config) Validate(reg *envelope.Registry, hasResolver, hasOTP bool) error
 		switch {
 		case c.TOTPEncryptionKey == "":
 			bad("SP_JWT_TOTP_ENCRYPTION_KEY", "is required when SP_JWT_TOTP_ENABLED is true")
-		case !strings.HasPrefix(c.TOTPEncryptionKey, "base64:") || hashKeyLen(c.TOTPEncryptionKey) != 32:
-			bad("SP_JWT_TOTP_ENCRYPTION_KEY", "must be base64: followed by 32 bytes (php -r \"echo 'base64:'.base64_encode(random_bytes(32));\"); it never falls back to APP_KEY")
+		case hashKeyLen(c.TOTPEncryptionKey) != 32:
+			// PHP's Encrypter takes the raw 32 bytes or base64: + their base64 (TotpFactorBroker.php:404-418).
+			bad("SP_JWT_TOTP_ENCRYPTION_KEY", "must be 32 bytes: raw, or base64: followed by their base64 (php -r \"echo 'base64:'.base64_encode(random_bytes(32));\"); it never falls back to APP_KEY")
 		}
 	}
 	return errors.Join(errs...)

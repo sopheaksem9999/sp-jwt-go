@@ -120,7 +120,7 @@ func NewDB(t testing.TB, kind Kind, env map[string]string, opts ...spjwt.Option)
 	if kind != SQLite {
 		for _, stmt := range []string{
 			"DROP TABLE IF EXISTS sp_jwt_totp_recovery_codes", "DROP TABLE IF EXISTS sp_jwt_totp_factors",
-			"DROP TABLE IF EXISTS sp_jwt_mfa_otp_codes", "DROP TABLE IF EXISTS sp_jwt_mfa_challenges",
+			"DROP TABLE IF EXISTS sp_jwt_first_factor_otp_codes", "DROP TABLE IF EXISTS sp_jwt_mfa_otp_codes", "DROP TABLE IF EXISTS sp_jwt_mfa_challenges",
 			"DROP TABLE IF EXISTS sp_jwt_refresh_tokens", "DROP TABLE IF EXISTS sp_jwt_access_tokens",
 			"DELETE FROM migrations WHERE migration LIKE '%sp_jwt_%'",
 		} {

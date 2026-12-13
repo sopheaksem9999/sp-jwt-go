@@ -103,3 +103,12 @@ type (
 	TotpLocked           struct{ TotpFactorEvent }
 	TotpRecoveryCodeUsed struct{ TotpFactorEvent }
 )
+
+// First-factor OTP events (PHP FirstFactorOtpVerified, ...Failed, ...Locked,
+// ...Expired). They carry the code id only, never the code, a hash or the destination.
+type (
+	FirstFactorOtpVerified struct{ OTPID string }
+	FirstFactorOtpFailed   struct{ OTPID string }
+	FirstFactorOtpLocked   struct{ OTPID string }
+	FirstFactorOtpExpired  struct{ OTPID string }
+)

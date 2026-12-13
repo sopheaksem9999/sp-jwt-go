@@ -271,3 +271,51 @@ func TestMFARoutesAreOffUnlessAskedAndThenRunTheSecondFactorFlow(t *testing.T) {
 		t.Fatalf("a completed challenge verifies again: %d", code)
 	}
 }
+
+// First-factor OTP is mounted only when CONTRACT_OTP=1, in test mode: the printed
+// code is the one a verify must carry, and nothing is delivered.
+func TestOTPRoutesAreOffUnlessAskedAndThenRunTheFirstFactorFlow(t *testing.T) {
+	t.Setenv("APP_ENV", "testing")
+	t.Setenv("CONTRACT_OTP", "")
+	var off bytes.Buffer
+	srv, err := start(context.Background(), options{bind: "127.0.0.1", port: 0, printEnv: true, out: &off})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := envLines(t, &off)
+	if vars["SP_CONTRACT_OTP_DESTINATION"] != "" || vars["SP_CONTRACT_OTP_CODE"] != "" {
+		t.Fatalf("OTP seeds printed with OTP off: %v", vars)
+	}
+	if code, _ := doJSON(t, http.MethodPost, vars["SP_CONTRACT_URL"]+"/otp/request", map[string]any{}); code != 404 {
+		t.Fatalf("/otp/request with OTP off: %d", code)
+	}
+	srv.Close()
+
+	t.Setenv("CONTRACT_OTP", "1")
+	var env bytes.Buffer
+	srv, err = start(context.Background(), options{bind: "127.0.0.1", port: 0, printEnv: true, out: &env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	vars = envLines(t, &env)
+	base, dest, fixed := vars["SP_CONTRACT_URL"], vars["SP_CONTRACT_OTP_DESTINATION"], vars["SP_CONTRACT_OTP_CODE"]
+	if dest == "" || len(fixed) != 6 {
+		t.Fatalf("OTP seeds missing: %v", vars)
+	}
+	code, m := doJSON(t, http.MethodPost, base+"/otp/request", map[string]any{"destination": dest, "channel": "email", "purpose": "login"})
+	id, _ := m["otp_id"].(string)
+	if code != 202 || id == "" || m["destination_masked"] == nil || m["expires_in"] == nil {
+		t.Fatalf("request %d %v", code, m)
+	}
+	if code, _ := doJSON(t, http.MethodPost, base+"/otp/verify", map[string]any{"otp_id": id, "code": "bad"}); code != 401 {
+		t.Fatalf("wrong code: %d", code)
+	}
+	code, m = doJSON(t, http.MethodPost, base+"/otp/verify", map[string]any{"otp_id": id, "code": fixed})
+	if code != 200 || m["access_token"] == nil || m["refresh_token"] == nil || m["token_type"] != "Bearer" {
+		t.Fatalf("verify %d %v", code, m)
+	}
+	if code, _ := doJSON(t, http.MethodPost, base+"/otp/verify", map[string]any{"otp_id": id, "code": fixed}); code != 401 {
+		t.Fatalf("a used code verifies again: %d", code)
+	}
+}

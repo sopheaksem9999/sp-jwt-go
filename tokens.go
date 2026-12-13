@@ -92,10 +92,12 @@ func (p *Package) Sessions() (*sessions.Service, error) {
 func (p *Package) dataStoreLocked() (interface {
 	store.SessionStore
 	store.MFAStore
+	store.FFOTPStore
 }, error) {
 	type both interface {
 		store.SessionStore
 		store.MFAStore
+		store.FFOTPStore
 	}
 	if p.data != nil {
 		return p.data.(both), nil

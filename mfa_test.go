@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"go.laravel.com/crypt"
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
@@ -26,7 +27,8 @@ func TestTOTPKeyIsValidatedAtStartupNamingTheKey(t *testing.T) {
 	on := map[string]string{"SP_JWT_TOTP_ENABLED": "true"}
 	wantKey(t, start(with(on)), "SP_JWT_TOTP_ENCRYPTION_KEY") // missing
 	for name, key := range map[string]string{
-		"raw 32 bytes without the prefix": "0123456789abcdef0123456789abcdef",
+		"raw 31 bytes without the prefix": "0123456789abcdef0123456789abcde",
+		"raw 33 bytes without the prefix": "0123456789abcdef0123456789abcdef0",
 		"prefix but 16 bytes":             "base64:" + base64.StdEncoding.EncodeToString(make([]byte, 16)),
 		"prefix but 33 bytes":             "base64:" + base64.StdEncoding.EncodeToString(make([]byte, 33)),
 		"prefix but not base64":           "base64:@@@not base64@@@",
@@ -47,6 +49,42 @@ func TestTOTPKeyIsValidatedAtStartupNamingTheKey(t *testing.T) {
 	// TOTP off: the key is not looked at
 	if err := start(with(map[string]string{"SP_JWT_TOTP_ENCRYPTION_KEY": "garbage"})); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// PHP's Encrypter also takes a raw 32-byte key (TotpFactorBroker.php:404-418), so Go
+// accepts both shapes and nothing else.
+func TestTOTPKeyMayBeRawThirtyTwoBytesLikePHP(t *testing.T) {
+	const raw = "0123456789abcdef0123456789abcdef" // TEST-ONLY
+	on := with(map[string]string{"SP_JWT_TOTP_ENABLED": "true", "SP_JWT_TOTP_ENCRYPTION_KEY": raw})
+	if err := start(on); err != nil {
+		t.Fatalf("a raw 32-byte key must start: %v", err)
+	}
+	// raw 32 bytes in the other shape: the same bytes, base64-encoded
+	on["SP_JWT_TOTP_ENCRYPTION_KEY"] = "base64:" + base64.StdEncoding.EncodeToString([]byte(raw))
+	if err := start(on); err != nil {
+		t.Fatalf("the base64: shape of the same key: %v", err)
+	}
+	// a "base64:" prefix on a key that does not decode to 32 bytes stays refused even when the whole string is 32 chars long
+	on["SP_JWT_TOTP_ENCRYPTION_KEY"] = "base64:!!!!!!!!!!!!!!!!!!!!!!!!!"
+	wantKey(t, start(on), "SP_JWT_TOTP_ENCRYPTION_KEY")
+
+	a := testapp.NewDB(t, testapp.SQLite, map[string]string{"SP_JWT_TOTP_ENABLED": "true", "SP_JWT_TOTP_ENCRYPTION_KEY": raw}, spjwt.WithMFA())
+	svc := a.MFA(t)
+	subj := mfa.Subject{Type: "App\\Models\\User", ID: "7", Account: "u7@example.test"}
+	if _, err := svc.TOTP.Enrol(a.Context(), subj); err != nil {
+		t.Fatal(err)
+	}
+	enc, err := db.Table("sp_jwt_totp_factors").Value[string](a.Context(), "secret_encrypted")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := crypt.New("base64:"+base64.StdEncoding.EncodeToString([]byte(raw)), crypt.AES256GCM)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plain, err := other.DecryptString(enc); err != nil || len(plain) < 16 {
+		t.Fatalf("a secret sealed with the raw key does not open with its base64: twin: %v", err)
 	}
 }
 
