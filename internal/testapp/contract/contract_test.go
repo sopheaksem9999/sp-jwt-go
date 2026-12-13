@@ -319,3 +319,145 @@ func TestOTPRoutesAreOffUnlessAskedAndThenRunTheFirstFactorFlow(t *testing.T) {
 		t.Fatalf("a used code verifies again: %d", code)
 	}
 }
+
+// The account routes are host code (the package ships brokers only): the harness mounts thin
+// handlers over the brokers, only when CONTRACT_ACCOUNT=1; CONTRACT_API_KEYS=1 seeds an API key.
+func TestAccountAndAPIKeyRoutesAreOffUnlessAskedAndThenRunTheFlows(t *testing.T) {
+	t.Setenv("APP_ENV", "testing")
+	t.Setenv("CONTRACT_ACCOUNT", "")
+	t.Setenv("CONTRACT_API_KEYS", "")
+	var off bytes.Buffer
+	srv, err := start(context.Background(), options{bind: "127.0.0.1", port: 0, printEnv: true, out: &off})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := envLines(t, &off)
+	if vars["SP_CONTRACT_API_KEY"] != "" {
+		t.Fatalf("an API key printed with the module off: %v", vars)
+	}
+	if code, _ := doJSON(t, http.MethodPost, vars["SP_CONTRACT_URL"]+"/auth/forgot-password", map[string]any{"email": "x@example.test"}); code != 404 {
+		t.Fatalf("/auth/forgot-password with the module off: %d", code)
+	}
+	srv.Close()
+
+	t.Setenv("CONTRACT_ACCOUNT", "1")
+	t.Setenv("CONTRACT_API_KEYS", "1")
+	var env bytes.Buffer
+	srv, err = start(context.Background(), options{bind: "127.0.0.1", port: 0, printEnv: true, out: &env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	vars = envLines(t, &env)
+	base, email := vars["SP_CONTRACT_URL"], vars["SP_CONTRACT_USER_EMAIL"]
+	if !strings.HasPrefix(vars["SP_CONTRACT_API_KEY"], "spak_live_") {
+		t.Fatalf("SP_CONTRACT_API_KEY not printed: %v", vars)
+	}
+
+	// forgot password answers the same for a known and an unknown address
+	code, m := doJSON(t, http.MethodPost, base+"/auth/forgot-password", map[string]any{"email": email})
+	if code != 200 || m["message"] == nil {
+		t.Fatalf("forgot (known) %d %v", code, m)
+	}
+	known := m["message"]
+	if code, m = doJSON(t, http.MethodPost, base+"/auth/forgot-password", map[string]any{"email": "nobody@example.test"}); code != 200 || m["message"] != known {
+		t.Fatalf("forgot (unknown) %d %v", code, m)
+	}
+	if code, _ = doJSON(t, http.MethodPost, base+"/auth/forgot-password", map[string]any{}); code != 422 {
+		t.Fatalf("forgot without an e-mail: %d", code)
+	}
+	code, m = doJSON(t, http.MethodGet, base+"/__contract/last-account-token?kind=reset", nil)
+	tok, _ := m["token"].(string)
+	if code != 200 || tok == "" {
+		t.Fatalf("last reset token %d %v", code, m)
+	}
+	// a wrong address and a short password are 422 and spend nothing
+	body := map[string]any{"token": tok, "email": "mallory@example.test", "password": "a-new-password-1", "password_confirmation": "a-new-password-1"}
+	if code, m = doJSON(t, http.MethodPost, base+"/auth/reset-password", body); code != 422 || m["errors"] == nil {
+		t.Fatalf("reset for another address: %d %v", code, m)
+	}
+	body["email"], body["password_confirmation"] = email, "different"
+	if code, _ = doJSON(t, http.MethodPost, base+"/auth/reset-password", body); code != 422 {
+		t.Fatalf("reset with a mismatched confirmation: %d", code)
+	}
+	body["password_confirmation"] = "a-new-password-1"
+	if code, m = doJSON(t, http.MethodPost, base+"/auth/reset-password", body); code != 200 || m["message"] == nil {
+		t.Fatalf("reset %d %v", code, m)
+	}
+	if code, _ = doJSON(t, http.MethodPost, base+"/auth/reset-password", body); code != 422 {
+		t.Fatalf("a used token resets again: %d", code)
+	}
+	if code, _ = doJSON(t, http.MethodPost, base+"/auth/login", map[string]any{"email": email, "password": vars["SP_CONTRACT_USER_PASSWORD"]}); code != 401 {
+		t.Fatalf("the old password still logs in: %d", code)
+	}
+	if code, m = doJSON(t, http.MethodPost, base+"/auth/login", map[string]any{"email": email, "password": "a-new-password-1"}); code != 200 || m["token"] == nil {
+		t.Fatalf("login with the new password %d %v", code, m)
+	}
+	// the reset revoked every earlier session of the user
+	req, _ := http.NewRequest(http.MethodGet, base+"/me", nil)
+	req.Header.Set("Authorization", "Bearer "+vars["SP_CONTRACT_TOKEN"])
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != 401 {
+		t.Fatalf("a session survived the reset: %d", res.StatusCode)
+	}
+
+	// e-mail verification: resend needs a bearer; verify takes the token
+	tokenOf := func() string {
+		code, m := doJSON(t, http.MethodGet, base+"/__contract/last-account-token?kind=verify", nil)
+		s, _ := m["token"].(string)
+		if code != 200 || s == "" {
+			t.Fatalf("last verify token %d %v", code, m)
+		}
+		return s
+	}
+	if code, _ = doJSON(t, http.MethodPost, base+"/auth/resend-email-verification", nil); code != 401 {
+		t.Fatalf("resend without a bearer: %d", code)
+	}
+	_, login := doJSON(t, http.MethodPost, base+"/auth/login", map[string]any{"email": email, "password": "a-new-password-1"})
+	access, _ := login["token"].(map[string]any)["access_token"].(string)
+	req, _ = http.NewRequest(http.MethodPost, base+"/auth/resend-email-verification", nil)
+	req.Header.Set("Authorization", "Bearer "+access)
+	if res, err = http.DefaultClient.Do(req); err != nil || res.StatusCode != 202 {
+		t.Fatalf("resend: %v %v", res, err)
+	}
+	res.Body.Close()
+	if code, _ = doJSON(t, http.MethodPost, base+"/auth/verify-email", map[string]any{"token": "nope"}); code != 422 {
+		t.Fatalf("verify with a bad token: %d", code)
+	}
+	if code, m = doJSON(t, http.MethodPost, base+"/auth/verify-email", map[string]any{"token": tokenOf()}); code != 200 {
+		t.Fatalf("verify %d %v", code, m)
+	}
+	if code, _ = doJSON(t, http.MethodPost, base+"/auth/verify-email", map[string]any{"token": tokenOf()}); code != 422 {
+		t.Fatalf("a used verification token: %d", code)
+	}
+
+	// the seeded API key
+	get := func(path, bearer string) int {
+		req, _ := http.NewRequest(http.MethodGet, base+path, nil)
+		if bearer != "" {
+			req.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if c := get("/__contract/api-key", vars["SP_CONTRACT_API_KEY"]); c != 200 {
+		t.Fatalf("api key: %d", c)
+	}
+	if c := get("/__contract/api-key", ""); c != 401 {
+		t.Fatalf("no api key: %d", c)
+	}
+	if c := get("/__contract/api-key", vars["SP_CONTRACT_TOKEN"]); c != 401 {
+		t.Fatalf("a JWT as an api key: %d", c)
+	}
+	if c := get("/__contract/api-key/write", vars["SP_CONTRACT_API_KEY"]); c != 403 {
+		t.Fatalf("a missing scope: %d", c)
+	}
+}

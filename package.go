@@ -16,6 +16,8 @@ import (
 	"github.com/sopheak/sp-jwt-go/handlers"
 	"github.com/sopheak/sp-jwt-go/internal/args"
 	"github.com/sopheak/sp-jwt-go/migrations"
+	"github.com/sopheak/sp-jwt-go/modules/account"
+	"github.com/sopheak/sp-jwt-go/modules/apikeys"
 	"github.com/sopheak/sp-jwt-go/modules/ffotp"
 	"github.com/sopheak/sp-jwt-go/modules/mfa"
 	"github.com/sopheak/sp-jwt-go/modules/sessions"
@@ -45,6 +47,8 @@ type Package struct {
 	data         any // the shared store, see dataStoreLocked
 	mfa          *mfa.Service
 	ffotp        *ffotp.Broker
+	account      *account.Service
+	apiKeys      *apikeys.Service
 }
 
 // New builds the package. Options apply on Register.
@@ -92,7 +96,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		return st.envErr
 	}
 	if !skipStrict(args.Func()) {
-		if err := errors.Join(cfg.Validate(st.envelope, st.resolver != nil, st.otp != nil), cfg.validateFFOTP(st.ffResolver != nil)); err != nil {
+		if err := errors.Join(cfg.Validate(st.envelope, st.resolver != nil, st.otp != nil), cfg.validateFFOTP(st.ffResolver != nil), cfg.validateAccount(st)); err != nil {
 			return err
 		}
 	}
@@ -102,10 +106,13 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	p.tokens, p.tokensErr, p.tokensSet, p.memory = nil, nil, false, nil
 	p.sessions, p.sessionStore = nil, nil
 	p.data, p.mfa, p.ffotp = nil, nil, nil
+	p.account, p.apiKeys = nil, nil
 	p.mu.Unlock()
 
 	app.Services(p)
 	app.Migrations(migrations.AccessRefresh(cfg.IDType)...)
+	app.Migrations(migrations.Account(cfg.IDType)...)
+	app.Migrations(migrations.APIKeys()...)
 	app.Migrations(migrations.MFA(cfg.IDType)...)
 	app.Migrations(migrations.FFOTP()...)
 	app.Commands(

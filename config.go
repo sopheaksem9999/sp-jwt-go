@@ -96,6 +96,19 @@ type Config struct {
 	FFOTPPurposes         []string // SP_JWT_FFOTP_PURPOSES (Go env), empty = any
 	FFOTPRequestedTypes   []string // SP_JWT_FFOTP_REQUESTED_TYPES (Go env), empty = any
 
+	PasswordResetEnabled     bool // SP_JWT_PASSWORD_RESET_ENABLED (spjwt.WithAccountSecurity also enables the module)
+	PasswordResetTTLMin      int  // SP_JWT_PASSWORD_RESET_TTL_MINUTES
+	PasswordResetMaxAttempts int  // SP_JWT_PASSWORD_RESET_MAX_ATTEMPTS
+	EmailVerifyEnabled       bool // SP_JWT_EMAIL_VERIFICATION_ENABLED (spjwt.WithAccountSecurity also enables the module)
+	EmailVerifyTTLMin        int  // SP_JWT_EMAIL_VERIFICATION_TTL_MINUTES
+
+	APIKeysEnabled          bool   // SP_JWT_API_KEYS_ENABLED (spjwt.WithAPIKeys also enables the module)
+	APIKeyPrefix            string // SP_JWT_API_KEY_PREFIX
+	APIKeyEnvironment       string // SP_JWT_API_KEY_ENVIRONMENT
+	APIKeyDefaultTTLDays    int    // SP_JWT_API_KEY_DEFAULT_TTL_DAYS, 0 = none
+	APIKeyMaxTTLDays        int    // SP_JWT_API_KEY_MAX_TTL_DAYS, 0 = no cap
+	APIKeyAllowNeverExpires bool   // SP_JWT_API_KEY_ALLOW_NEVER_EXPIRES
+
 	NewDeviceEvent       bool   // SP_JWT_NEW_DEVICE_EVENT
 	SessionRoutesEnabled bool   // SP_JWT_SESSION_ROUTES_ENABLED
 	SessionRoutesPrefix  string // SP_JWT_SESSION_ROUTES_PREFIX
@@ -191,6 +204,19 @@ func ReadConfig(env *config.Env) Config {
 		FFOTPDefaultScopes:    env.List("SP_JWT_FFOTP_DEFAULT_SCOPES"),
 		FFOTPPurposes:         env.List("SP_JWT_FFOTP_PURPOSES"),
 		FFOTPRequestedTypes:   env.List("SP_JWT_FFOTP_REQUESTED_TYPES"),
+
+		PasswordResetEnabled:     env.Bool("SP_JWT_PASSWORD_RESET_ENABLED", false),
+		PasswordResetTTLMin:      env.Int("SP_JWT_PASSWORD_RESET_TTL_MINUTES", 60),
+		PasswordResetMaxAttempts: env.Int("SP_JWT_PASSWORD_RESET_MAX_ATTEMPTS", 5),
+		EmailVerifyEnabled:       env.Bool("SP_JWT_EMAIL_VERIFICATION_ENABLED", false),
+		EmailVerifyTTLMin:        env.Int("SP_JWT_EMAIL_VERIFICATION_TTL_MINUTES", 60),
+
+		APIKeysEnabled:          env.Bool("SP_JWT_API_KEYS_ENABLED", false),
+		APIKeyPrefix:            env.String("SP_JWT_API_KEY_PREFIX", "spak"),
+		APIKeyEnvironment:       env.String("SP_JWT_API_KEY_ENVIRONMENT", "live"),
+		APIKeyDefaultTTLDays:    env.Int("SP_JWT_API_KEY_DEFAULT_TTL_DAYS", 0),
+		APIKeyMaxTTLDays:        env.Int("SP_JWT_API_KEY_MAX_TTL_DAYS", 365),
+		APIKeyAllowNeverExpires: env.Bool("SP_JWT_API_KEY_ALLOW_NEVER_EXPIRES", false),
 
 		NewDeviceEvent:       env.Bool("SP_JWT_NEW_DEVICE_EVENT", false),
 		SessionRoutesEnabled: env.Bool("SP_JWT_SESSION_ROUTES_ENABLED", false),

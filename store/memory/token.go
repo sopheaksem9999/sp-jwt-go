@@ -23,6 +23,8 @@ type Store struct {
 	refresh map[string]store.RefreshRecord
 	m       *mfaState   // the MFA tables, created on first use (guarded by mu)
 	f       *ffotpState // the first-factor OTP table, created on first use (guarded by mu)
+	a       *accountState
+	k       *apikeyState
 }
 
 type txKey struct{}

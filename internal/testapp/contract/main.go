@@ -38,6 +38,7 @@ import (
 
 	spjwt "github.com/sopheak/sp-jwt-go"
 	"github.com/sopheak/sp-jwt-go/handlers"
+	"github.com/sopheak/sp-jwt-go/modules/apikeys"
 	"github.com/sopheak/sp-jwt-go/signing"
 	"github.com/sopheak/sp-jwt-go/token"
 )
@@ -125,6 +126,25 @@ func (d *directory) login(email, password string) (id string, needsMFA, ok bool)
 	}
 	match := subtle.ConstantTimeCompare([]byte(want), []byte(password)) == 1
 	return e.id, e.mfa, ok && match
+}
+
+// idFor returns the id of the user with this e-mail address.
+func (d *directory) idFor(email string) (string, bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	e, ok := d.byEmail[email]
+	return e.id, ok
+}
+
+// setPassword replaces a user's password (a real host stores a hash).
+func (d *directory) setPassword(id, password string) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if email, ok := d.emailOf[id]; ok {
+		e := d.byEmail[email]
+		e.password = password
+		d.byEmail[email] = e
+	}
 }
 
 func (d *directory) emailFor(id string) string {
@@ -263,6 +283,20 @@ func start(_ context.Context, o options) (*server, error) {
 		settings["SP_JWT_TOTP_ISSUER"] = "Contract Harness"
 		opts = append(opts, spjwt.WithMFA(), spjwt.WithOTPSender(capture))
 	}
+	// CONTRACT_ACCOUNT=1: password reset and e-mail verification brokers on, tokens "delivered" to a capture.
+	accountOn := os.Getenv("CONTRACT_ACCOUNT") == "1"
+	tokens := &tokenCapture{}
+	if accountOn {
+		settings["SP_JWT_PASSWORD_RESET_ENABLED"] = "true"
+		settings["SP_JWT_EMAIL_VERIFICATION_ENABLED"] = "true"
+		opts = append(opts, spjwt.WithAccountSecurity(), spjwt.WithPasswordResetSender(captureReset{tokens}), spjwt.WithEmailVerificationSender(captureVerify{tokens}))
+	}
+	// CONTRACT_API_KEYS=1: the API key module on and one key seeded (SP_CONTRACT_API_KEY, printed to the pipe only).
+	apiKeysOn := os.Getenv("CONTRACT_API_KEYS") == "1"
+	if apiKeysOn {
+		settings["SP_JWT_API_KEYS_ENABLED"] = "true"
+		opts = append(opts, spjwt.WithAPIKeys())
+	}
 	env := config.NewEnv(settings)
 	pkg := spjwt.New(opts...)
 	app, err := laravel.New(laravel.Options{
@@ -273,6 +307,12 @@ func start(_ context.Context, o options) (*server, error) {
 			var begin challengeStarter
 			if mfaOn {
 				begin = mountMFA(route, pkg, dir, capture)
+			}
+			if accountOn {
+				mountAccount(route, pkg, dir, tokens)
+			}
+			if apiKeysOn {
+				mountAPIKeyProbes(route, pkg)
 			}
 			mount(route, pkg, dir, begin)
 		}},
@@ -313,6 +353,21 @@ func start(_ context.Context, o options) (*server, error) {
 		}
 		if otpOn {
 			lines = append(lines, "SP_CONTRACT_OTP_DESTINATION="+otpDest, "SP_CONTRACT_OTP_CODE="+otpCode)
+		}
+		if apiKeysOn {
+			keys, err := pkg.APIKeys()
+			if err != nil {
+				s.Close()
+				return nil, err
+			}
+			k, err := keys.Create(app.Context(context.Background()), apikeys.Context{
+				OwnerType: "company", OwnerID: "1", Name: "contract harness", Scopes: []string{"records:read"},
+			})
+			if err != nil {
+				s.Close()
+				return nil, err
+			}
+			lines = append(lines, "SP_CONTRACT_API_KEY="+k.Plaintext)
 		}
 		// The gate stops reading the credentials at this line.
 		lines = append(lines, "SP_CONTRACT_END=1")

@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/web"
 
 	"github.com/sopheak/sp-jwt-go/envelope"
+	"github.com/sopheak/sp-jwt-go/modules/account"
 	"github.com/sopheak/sp-jwt-go/modules/ffotp"
 )
 
@@ -29,6 +30,10 @@ type settings struct {
 	sessionMiddleware []web.Middleware
 
 	sessions, mfa, devices, oauth bool
+	account, apiKeys              bool
+
+	verifySender account.EmailVerificationSender
+	resetSender  account.PasswordResetSender
 }
 
 // SubjectResolver loads the host user for a verified subject. The host user type
@@ -90,3 +95,25 @@ func WithDevices() Option { return func(s *settings) { s.devices = true } }
 
 // WithOAuthServer enables the OAuth server module (stub).
 func WithOAuthServer() Option { return func(s *settings) { s.oauth = true } }
+
+// WithAccountSecurity enables the account security module: Package.Account()
+// returns the e-mail verification and password reset brokers (the host owns the
+// HTTP routes, like PHP). SP_JWT_PASSWORD_RESET_ENABLED and
+// SP_JWT_EMAIL_VERIFICATION_ENABLED enable each broker alone.
+func WithAccountSecurity() Option { return func(s *settings) { s.account = true } }
+
+// WithEmailVerificationSender sets the delivery of verification tokens (PHP
+// EmailVerificationSender). Without one nothing is sent.
+func WithEmailVerificationSender(sender account.EmailVerificationSender) Option {
+	return func(s *settings) { s.verifySender = sender }
+}
+
+// WithPasswordResetSender sets the delivery of reset tokens (PHP PasswordResetSender).
+// Without one nothing is sent.
+func WithPasswordResetSender(sender account.PasswordResetSender) Option {
+	return func(s *settings) { s.resetSender = sender }
+}
+
+// WithAPIKeys enables the API key module (SP_JWT_API_KEYS_ENABLED=true does too):
+// Package.APIKeys() returns the service and AuthenticateApiKey guards routes.
+func WithAPIKeys() Option { return func(s *settings) { s.apiKeys = true } }

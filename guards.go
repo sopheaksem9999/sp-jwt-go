@@ -45,3 +45,24 @@ func RequireAnyScope(scopes ...string) web.Middleware { return guards.RequireAny
 // ClaimsFrom returns the verified access claims of a request that passed
 // AuthenticateJwt. Requests authenticated another way have none.
 func ClaimsFrom(ctx context.Context) (token.AccessClaims, bool) { return guards.ClaimsFrom(ctx) }
+
+// AuthenticateApiKey authenticates the request by its bearer API key (PHP
+// AuthenticateApiKey): a missing, malformed, unknown, revoked, expired or wrongly
+// secreted key, or a client address the key's allowlist refuses, is a plain 401.
+// The principal is a guards.APIKey: r.User[guards.APIKey]() and client.ActingAs
+// work on the guarded routes. A JWT or a device credential is never an API key.
+func AuthenticateApiKey(p *Package) web.Middleware { return guards.AuthenticateApiKey(p.APIKeys) }
+
+// RequireApiKeyScope passes when the API key grants every scope ("*" grants all);
+// with no scopes it passes (like PHP's, so never build the list from data that can
+// be empty). Without an authenticated key it is a 403. Run it after AuthenticateApiKey.
+func RequireApiKeyScope(scopes ...string) web.Middleware { return guards.RequireApiKeyScope(scopes...) }
+
+// RequireAnyApiKeyScope passes when the API key grants at least one scope; an empty
+// list is a 403. Run it after AuthenticateApiKey.
+func RequireAnyApiKeyScope(scopes ...string) web.Middleware {
+	return guards.RequireAnyApiKeyScope(scopes...)
+}
+
+// APIKeyFrom returns the API key that authenticated the request.
+func APIKeyFrom(ctx context.Context) (guards.APIKey, bool) { return guards.APIKeyFrom(ctx) }

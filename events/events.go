@@ -112,3 +112,24 @@ type (
 	FirstFactorOtpLocked   struct{ OTPID string }
 	FirstFactorOtpExpired  struct{ OTPID string }
 )
+
+// Account security events (PHP EmailVerificationTokenCreated, EmailVerificationSent,
+// EmailVerified, PasswordResetTokenCreated, PasswordResetSent, PasswordResetTokenConsumed).
+// They carry ids only: never the token, its secret, a hash or the e-mail address.
+type (
+	EmailVerificationTokenCreated struct{ TokenID, UserType, UserID string }
+	EmailVerificationSent         struct{ TokenID, UserType, UserID string }
+	EmailVerified                 struct{ TokenID, UserType, UserID string }
+	PasswordResetTokenCreated     struct{ TokenID, UserType, UserID string }
+	PasswordResetSent             struct{ TokenID, UserType, UserID string }
+	PasswordResetTokenConsumed    struct{ TokenID, UserType, UserID string }
+)
+
+// API key events (PHP ApiKeyCreated, ApiKeyUsed, ApiKeyRevoked, ApiKeyRotated). They
+// carry ids only: never the key, its secret or its hash.
+type (
+	ApiKeyCreated struct{ KeyID, OwnerType, OwnerID string }
+	ApiKeyUsed    struct{ KeyID, OwnerType, OwnerID string }
+	ApiKeyRevoked struct{ KeyID string }
+	ApiKeyRotated struct{ OldKeyID, NewKeyID string }
+)

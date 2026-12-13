@@ -93,11 +93,15 @@ func (p *Package) dataStoreLocked() (interface {
 	store.SessionStore
 	store.MFAStore
 	store.FFOTPStore
+	store.AccountStore
+	store.APIKeyStore
 }, error) {
 	type both interface {
 		store.SessionStore
 		store.MFAStore
 		store.FFOTPStore
+		store.AccountStore
+		store.APIKeyStore
 	}
 	if p.data != nil {
 		return p.data.(both), nil
