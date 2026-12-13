@@ -61,9 +61,23 @@ type Config struct {
 	JWKSEnabled bool   // SP_JWT_JWKS_ENABLED (default true)
 	JWKSRoute   string // SP_JWT_JWKS_ROUTE
 
-	OTPEnabled            bool   // SP_JWT_OTP_ENABLED
-	TOTPEnabled           bool   // SP_JWT_TOTP_ENABLED
-	TOTPEncryptionKey     string // SP_JWT_TOTP_ENCRYPTION_KEY (secret)
+	MFAEnabled         bool // SP_JWT_MFA_ENABLED (spjwt.WithMFA also enables the module)
+	MFAChallengeTTLMin int  // SP_JWT_MFA_CHALLENGE_TTL_MINUTES
+	OTPEnabled         bool // SP_JWT_OTP_ENABLED
+	OTPTTLMin          int  // SP_JWT_OTP_TTL_MINUTES
+	OTPDigits          int  // SP_JWT_OTP_DIGITS
+	OTPMaxAttempts     int  // SP_JWT_OTP_MAX_ATTEMPTS
+
+	TOTPEnabled       bool   // SP_JWT_TOTP_ENABLED
+	TOTPEncryptionKey string // SP_JWT_TOTP_ENCRYPTION_KEY (secret): base64: + 32 bytes, never APP_KEY
+	TOTPIssuer        string // SP_JWT_TOTP_ISSUER (fallback APP_NAME, then Laravel)
+	TOTPDigits        int    // SP_JWT_TOTP_DIGITS, clamped 6..10
+	TOTPPeriod        int    // SP_JWT_TOTP_PERIOD seconds
+	TOTPWindow        int    // SP_JWT_TOTP_WINDOW steps either side
+	TOTPMaxAttempts   int    // SP_JWT_TOTP_MAX_ATTEMPTS
+	TOTPLockoutMin    int    // SP_JWT_TOTP_LOCKOUT_MINUTES
+	TOTPRecoveryCodes int    // SP_JWT_TOTP_RECOVERY_CODES
+
 	FFOTPEnabled          bool   // SP_JWT_FFOTP_ENABLED
 	FFOTPTestMode         bool   // SP_JWT_FFOTP_TEST_MODE
 	FFOTPResponseEnvelope string // SP_JWT_FFOTP_RESPONSE_ENVELOPE
@@ -129,9 +143,23 @@ func ReadConfig(env *config.Env) Config {
 		JWKSEnabled: env.Bool("SP_JWT_JWKS_ENABLED", true),
 		JWKSRoute:   env.String("SP_JWT_JWKS_ROUTE", "/.well-known/sp-jwt-auth/jwks.json"),
 
-		OTPEnabled:            env.Bool("SP_JWT_OTP_ENABLED", false),
-		TOTPEnabled:           env.Bool("SP_JWT_TOTP_ENABLED", false),
-		TOTPEncryptionKey:     env.String("SP_JWT_TOTP_ENCRYPTION_KEY", ""),
+		MFAEnabled:         env.Bool("SP_JWT_MFA_ENABLED", false),
+		MFAChallengeTTLMin: env.Int("SP_JWT_MFA_CHALLENGE_TTL_MINUTES", 5),
+		OTPEnabled:         env.Bool("SP_JWT_OTP_ENABLED", false),
+		OTPTTLMin:          env.Int("SP_JWT_OTP_TTL_MINUTES", 5),
+		OTPDigits:          env.Int("SP_JWT_OTP_DIGITS", 6),
+		OTPMaxAttempts:     env.Int("SP_JWT_OTP_MAX_ATTEMPTS", 5),
+
+		TOTPEnabled:       env.Bool("SP_JWT_TOTP_ENABLED", false),
+		TOTPEncryptionKey: env.String("SP_JWT_TOTP_ENCRYPTION_KEY", ""),
+		TOTPIssuer:        env.String("SP_JWT_TOTP_ISSUER", env.String("APP_NAME", "Laravel")),
+		TOTPDigits:        env.Int("SP_JWT_TOTP_DIGITS", 6),
+		TOTPPeriod:        env.Int("SP_JWT_TOTP_PERIOD", 30),
+		TOTPWindow:        env.Int("SP_JWT_TOTP_WINDOW", 1),
+		TOTPMaxAttempts:   env.Int("SP_JWT_TOTP_MAX_ATTEMPTS", 5),
+		TOTPLockoutMin:    env.Int("SP_JWT_TOTP_LOCKOUT_MINUTES", 15),
+		TOTPRecoveryCodes: env.Int("SP_JWT_TOTP_RECOVERY_CODES", 10),
+
 		FFOTPEnabled:          env.Bool("SP_JWT_FFOTP_ENABLED", false),
 		FFOTPTestMode:         env.Bool("SP_JWT_FFOTP_TEST_MODE", false),
 		FFOTPResponseEnvelope: envelope.Normalize(env.String("SP_JWT_FFOTP_RESPONSE_ENVELOPE", "raw")),
@@ -214,8 +242,13 @@ func (c Config) Validate(reg *envelope.Registry, hasResolver, hasOTP bool) error
 	if c.SessionRoutesEnabled && c.SessionRoutesPrefix == "" {
 		bad("SP_JWT_SESSION_ROUTES_PREFIX", "must not be empty")
 	}
-	if c.TOTPEnabled && c.TOTPEncryptionKey == "" {
-		bad("SP_JWT_TOTP_ENCRYPTION_KEY", "is required when SP_JWT_TOTP_ENABLED is true")
+	if c.TOTPEnabled {
+		switch {
+		case c.TOTPEncryptionKey == "":
+			bad("SP_JWT_TOTP_ENCRYPTION_KEY", "is required when SP_JWT_TOTP_ENABLED is true")
+		case !strings.HasPrefix(c.TOTPEncryptionKey, "base64:") || hashKeyLen(c.TOTPEncryptionKey) != 32:
+			bad("SP_JWT_TOTP_ENCRYPTION_KEY", "must be base64: followed by 32 bytes (php -r \"echo 'base64:'.base64_encode(random_bytes(32));\"); it never falls back to APP_KEY")
+		}
 	}
 	return errors.Join(errs...)
 }

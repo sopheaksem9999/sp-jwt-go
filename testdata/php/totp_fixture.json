@@ -1,0 +1,32 @@
+{
+    "encryption_key": "base64:6uesDkqWNsS2pqbI1JR0v+IkbQnO/MfooYdCeooAtgA=",
+    "hash_key": "php-interop-test-hash-key-0123456789abcdef",
+    "hash_key_id": "default",
+    "secret": "JBSWY3DPEHPK3PXP7777XXXXYYYYZZZZ",
+    "secret_encrypted": "eyJpdiI6InFsWm5NaUg5UHkyNTk5ejQiLCJ2YWx1ZSI6ImR0d2NvYmFBbVlDQ05JZ01hczlZNlFJVS9TYmN3VVF6d05vUzN2UHNZUVU9IiwibWFjIjoiIiwidGFnIjoiVlliR2JEQUZRL1NNNTBuOUpRYStBdz09In0=",
+    "unix": 1765335600,
+    "step": 58844520,
+    "code_prev": "644378",
+    "code_now": "147986",
+    "code_next": "969266",
+    "code_now_8": "96147986",
+    "factor": {
+        "id": "b9189c32-1952-45e8-a7dd-218fb0cf795f",
+        "user_type": "App\\Models\\User",
+        "user_id": "42",
+        "secret_encrypted": "eyJpdiI6InFsWm5NaUg5UHkyNTk5ejQiLCJ2YWx1ZSI6ImR0d2NvYmFBbVlDQ05JZ01hczlZNlFJVS9TYmN3VVF6d05vUzN2UHNZUVU9IiwibWFjIjoiIiwidGFnIjoiVlliR2JEQUZRL1NNNTBuOUpRYStBdz09In0=",
+        "confirmed_at": "2025-12-10 02:00:00",
+        "last_used_step": null,
+        "failed_attempts": 0,
+        "created_at": "2025-12-10 02:00:00",
+        "updated_at": "2025-12-10 02:00:00"
+    },
+    "recovery": {
+        "id": "f4dd2f2c-d2eb-4d40-94e6-cd525f783849",
+        "plain": "abcde-23456",
+        "code_hash": "c2196ab32fc5b1fae478f8d49ed60d15bcc3ef4eb408fc3d456eee9663e90284",
+        "hash_key_id": "default",
+        "created_at": "2025-12-10 02:00:00",
+        "updated_at": "2025-12-10 02:00:00"
+    }
+}

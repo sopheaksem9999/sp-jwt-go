@@ -15,6 +15,7 @@ import (
 	"github.com/sopheak/sp-jwt-go/handlers"
 	"github.com/sopheak/sp-jwt-go/internal/args"
 	"github.com/sopheak/sp-jwt-go/migrations"
+	"github.com/sopheak/sp-jwt-go/modules/mfa"
 	"github.com/sopheak/sp-jwt-go/modules/sessions"
 	"github.com/sopheak/sp-jwt-go/signing"
 	"github.com/sopheak/sp-jwt-go/store"
@@ -39,6 +40,8 @@ type Package struct {
 	tokensErr    error
 	tokensSet    bool
 	memory       *memory.Store
+	data         any // the shared store, see dataStoreLocked
+	mfa          *mfa.Service
 }
 
 // New builds the package. Options apply on Register.
@@ -95,10 +98,12 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	p.repo, p.repoErr, p.loaded = nil, nil, false // assign, never append: Register may run twice
 	p.tokens, p.tokensErr, p.tokensSet, p.memory = nil, nil, false, nil
 	p.sessions, p.sessionStore = nil, nil
+	p.data, p.mfa = nil, nil
 	p.mu.Unlock()
 
 	app.Services(p)
 	app.Migrations(migrations.AccessRefresh(cfg.IDType)...)
+	app.Migrations(migrations.MFA(cfg.IDType)...)
 	app.Commands(
 		&commands.Keys{Current: p.currentKeys},
 		&commands.JWKS{Repository: p.Keys},

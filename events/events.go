@@ -61,3 +61,45 @@ type NewDeviceLogin struct {
 	IPAddress     string
 	UserAgent     string
 }
+
+// MfaChallengeCreated is dispatched when a challenge is created.
+type MfaChallengeCreated struct {
+	ChallengeID string
+	UserType    string
+	UserID      string
+}
+
+// MfaChallengeCompleted is dispatched when a challenge is answered.
+type MfaChallengeCompleted struct {
+	ChallengeID string
+	UserType    string
+	UserID      string
+}
+
+// OtpCodeCreated, OtpCodeResent, OtpCodeVerified, OtpCodeFailed, OtpCodeLocked
+// and OtpCodeExpired track an MFA one-time code. They never carry the code.
+type (
+	OtpCodeCreated  struct{ OTPID, ChallengeID string }
+	OtpCodeResent   struct{ OTPID, ChallengeID string }
+	OtpCodeVerified struct{ OTPID, ChallengeID string }
+	OtpCodeFailed   struct{ OTPID, ChallengeID string }
+	OtpCodeLocked   struct{ OTPID, ChallengeID string }
+	OtpCodeExpired  struct{ OTPID string }
+)
+
+// TotpFactorEvent carries the ids of an authenticator factor event.
+type TotpFactorEvent struct {
+	FactorID string
+	UserType string
+	UserID   string
+}
+
+// The authenticator-app events, each carrying TotpFactorEvent.
+type (
+	TotpEnrolled         struct{ TotpFactorEvent }
+	TotpConfirmed        struct{ TotpFactorEvent }
+	TotpDisabled         struct{ TotpFactorEvent }
+	TotpCodeFailed       struct{ TotpFactorEvent }
+	TotpLocked           struct{ TotpFactorEvent }
+	TotpRecoveryCodeUsed struct{ TotpFactorEvent }
+)

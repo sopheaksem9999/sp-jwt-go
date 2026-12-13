@@ -163,3 +163,111 @@ func TestSessionsAreOffUnlessAskedAndThenListTheLoginSession(t *testing.T) {
 		srv.Close()
 	}
 }
+
+func envLines(t *testing.T, env *bytes.Buffer) map[string]string {
+	t.Helper()
+	vars := map[string]string{}
+	sc := bufio.NewScanner(env)
+	for sc.Scan() {
+		k, v, _ := strings.Cut(sc.Text(), "=")
+		vars[k] = v
+	}
+	return vars
+}
+
+func doJSON(t *testing.T, method, url string, body any) (int, map[string]any) {
+	t.Helper()
+	var rd io.Reader
+	if body != nil {
+		b, _ := json.Marshal(body)
+		rd = bytes.NewReader(b)
+	}
+	req, _ := http.NewRequest(method, url, rd)
+	req.Header.Set("Content-Type", "application/json")
+	res, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	var m map[string]any
+	_ = json.Unmarshal(raw, &m)
+	return res.StatusCode, m
+}
+
+// The MFA routes are host code (like the PHP package): the harness mounts a thin
+// handler over the brokers, and only when CONTRACT_MFA=1.
+func TestMFARoutesAreOffUnlessAskedAndThenRunTheSecondFactorFlow(t *testing.T) {
+	t.Setenv("APP_ENV", "testing")
+	t.Setenv("CONTRACT_MFA", "")
+	var off bytes.Buffer
+	srv, err := start(context.Background(), options{bind: "127.0.0.1", port: 0, printEnv: true, out: &off})
+	if err != nil {
+		t.Fatal(err)
+	}
+	vars := envLines(t, &off)
+	if vars["SP_CONTRACT_MFA_EMAIL"] != "" {
+		t.Fatalf("MFA credentials printed with MFA off: %v", vars)
+	}
+	if code, _ := doJSON(t, http.MethodPost, vars["SP_CONTRACT_URL"]+"/auth/login/2fa", map[string]any{}); code != 404 {
+		t.Fatalf("/auth/login/2fa with MFA off: %d", code)
+	}
+	srv.Close()
+
+	t.Setenv("CONTRACT_MFA", "1")
+	var env bytes.Buffer
+	srv, err = start(context.Background(), options{bind: "127.0.0.1", port: 0, printEnv: true, out: &env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	vars = envLines(t, &env)
+	base := vars["SP_CONTRACT_URL"]
+	if vars["SP_CONTRACT_MFA_EMAIL"] == "" || vars["SP_CONTRACT_MFA_PASSWORD"] == "" || vars["SP_CONTRACT_MFA_EMAIL"] == vars["SP_CONTRACT_USER_EMAIL"] {
+		t.Fatalf("MFA credentials missing: %v", vars)
+	}
+	// the ordinary user still logs in without a second factor
+	if code, m := doJSON(t, http.MethodPost, base+"/auth/login", map[string]any{"email": vars["SP_CONTRACT_USER_EMAIL"], "password": vars["SP_CONTRACT_USER_PASSWORD"]}); code != 200 || m["token"] == nil {
+		t.Fatalf("plain login %d %v", code, m)
+	}
+	if code, _ := doJSON(t, http.MethodPost, base+"/auth/login", map[string]any{"email": vars["SP_CONTRACT_MFA_EMAIL"], "password": "wrong"}); code != 401 {
+		t.Fatalf("wrong MFA password: %d", code)
+	}
+	code, m := doJSON(t, http.MethodPost, base+"/auth/login", map[string]any{"email": vars["SP_CONTRACT_MFA_EMAIL"], "password": vars["SP_CONTRACT_MFA_PASSWORD"]})
+	challenge, _ := m["challenge_id"].(string)
+	if code != 200 || challenge == "" || m["mfa_required"] != true || m["token"] != nil {
+		t.Fatalf("MFA login %d %v", code, m)
+	}
+	lastOTP := func() string {
+		code, m := doJSON(t, http.MethodGet, base+"/__contract/last-otp", nil)
+		c, _ := m["code"].(string)
+		if code != 200 || c == "" {
+			t.Fatalf("last-otp %d %v", code, m)
+		}
+		return c
+	}
+	first := lastOTP()
+	if code, m := doJSON(t, http.MethodPost, base+"/auth/login/2fa/resend", map[string]any{"challenge_id": challenge}); code != 202 || m["message"] == nil {
+		t.Fatalf("resend %d %v", code, m)
+	}
+	if code, _ := doJSON(t, http.MethodPost, base+"/auth/login/2fa/resend", map[string]any{"challenge_id": "00000000-0000-4000-8000-000000000000"}); code != 401 {
+		t.Fatalf("resend of an unknown challenge: %d", code)
+	}
+	if code, _ := doJSON(t, http.MethodPost, base+"/auth/login/2fa", map[string]any{"challenge_id": challenge, "code": "not-a-code"}); code != 401 {
+		t.Fatalf("wrong code: %d", code)
+	}
+	time.Sleep(1100 * time.Millisecond) // the resent code is the newest by created_at (second resolution)
+	_ = first
+	code, m = doJSON(t, http.MethodPost, base+"/auth/login/2fa/resend", map[string]any{"challenge_id": challenge})
+	if code != 202 {
+		t.Fatalf("second resend %d %v", code, m)
+	}
+	code, m = doJSON(t, http.MethodPost, base+"/auth/login/2fa", map[string]any{"challenge_id": challenge, "code": lastOTP()})
+	tok, _ := m["token"].(map[string]any)
+	if code != 200 || tok["access_token"] == nil || tok["refresh_token"] == nil {
+		t.Fatalf("2fa %d %v", code, m)
+	}
+	if code, _ := doJSON(t, http.MethodPost, base+"/auth/login/2fa", map[string]any{"challenge_id": challenge, "code": lastOTP()}); code != 401 {
+		t.Fatalf("a completed challenge verifies again: %d", code)
+	}
+}

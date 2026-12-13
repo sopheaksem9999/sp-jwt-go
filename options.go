@@ -77,7 +77,10 @@ func WithSessionMiddleware(m ...web.Middleware) Option {
 	return func(s *settings) { s.sessionMiddleware = append(s.sessionMiddleware, m...) }
 }
 
-// WithMFA enables the MFA module (stub).
+// WithMFA enables the MFA module: Package.MFA() returns the challenge, OTP and
+// TOTP brokers (the host owns the HTTP routes). SP_JWT_MFA_ENABLED=true enables it
+// too; TOTP additionally needs SP_JWT_TOTP_ENABLED and SP_JWT_TOTP_ENCRYPTION_KEY,
+// OTP delivery an OTPSender (WithOTPSender).
 func WithMFA() Option { return func(s *settings) { s.mfa = true } }
 
 // WithDevices enables the devices module (stub).

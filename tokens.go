@@ -34,15 +34,9 @@ func (p *Package) Tokens() (*token.Service, error) {
 
 func (p *Package) buildTokens() (*token.Service, error) {
 	cfg := p.cfg
-	var st store.TokenStore
-	if cfg.Store == "memory" {
-		m, err := memory.New(cfg.AppEnv)
-		if err != nil {
-			return nil, err
-		}
-		p.memory, st = m, m
-	} else {
-		st = sqlstore.New(cfg.IDType)
+	st, err := p.dataStoreLocked()
+	if err != nil {
+		return nil, err
 	}
 	hasher, err := buildHasher(cfg)
 	if err != nil {
@@ -91,6 +85,33 @@ func (p *Package) Sessions() (*sessions.Service, error) {
 	}
 	p.sessions, err = sessions.New(sessions.Options{Store: ss, Tokens: svc})
 	return p.sessions, err
+}
+
+// dataStoreLocked returns the one store (SQL, or the in-process one for
+// SP_JWT_STORE=memory) the token, session and MFA services share. p.mu is held.
+func (p *Package) dataStoreLocked() (interface {
+	store.SessionStore
+	store.MFAStore
+}, error) {
+	type both interface {
+		store.SessionStore
+		store.MFAStore
+	}
+	if p.data != nil {
+		return p.data.(both), nil
+	}
+	var st both
+	if p.cfg.Store == "memory" {
+		m, err := memory.New(p.cfg.AppEnv)
+		if err != nil {
+			return nil, err
+		}
+		p.memory, st = m, m
+	} else {
+		st = sqlstore.New(p.cfg.IDType)
+	}
+	p.data = st
+	return st, nil
 }
 
 // buildHasher builds the HMAC hasher from the hash-key settings.

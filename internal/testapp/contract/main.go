@@ -95,20 +95,27 @@ type directory struct {
 
 type entry struct {
 	id, password string
+	mfa          bool // the login of this user ends in a second-factor challenge
 }
 
-func (d *directory) add(email, password string) string {
+func (d *directory) add(email, password string, mfa bool) string {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.nextUser++
 	id := fmt.Sprint(d.nextUser)
-	d.byEmail[email] = entry{id: id, password: password}
+	d.byEmail[email] = entry{id: id, password: password, mfa: mfa}
 	d.emailOf[id] = email
 	return id
 }
 
 // authenticate checks the password in constant time; unknown emails still compare.
 func (d *directory) authenticate(email, password string) (string, bool) {
+	id, _, ok := d.login(email, password)
+	return id, ok
+}
+
+// login is authenticate that also says whether the user has a second factor.
+func (d *directory) login(email, password string) (id string, needsMFA, ok bool) {
 	d.mu.Lock()
 	e, ok := d.byEmail[email]
 	d.mu.Unlock()
@@ -117,7 +124,13 @@ func (d *directory) authenticate(email, password string) (string, bool) {
 		want = strings.Repeat("x", 32)
 	}
 	match := subtle.ConstantTimeCompare([]byte(want), []byte(password)) == 1
-	return e.id, ok && match
+	return e.id, e.mfa, ok && match
+}
+
+func (d *directory) emailFor(id string) string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.emailOf[id]
 }
 
 // FindByID implements spjwt.SubjectResolver.
@@ -184,7 +197,19 @@ func start(_ context.Context, o options) (*server, error) {
 		email = v
 	}
 	dir := &directory{byEmail: map[string]entry{}, emailOf: map[string]string{}}
-	userID := dir.add(email, password)
+	userID := dir.add(email, password, false)
+	mfaOn := os.Getenv("CONTRACT_MFA") == "1"
+	var mfaEmail, mfaPassword string
+	if mfaOn {
+		mfaEmail, mfaPassword = "mfa@example.test", randomHex(16)
+		if v := strings.TrimSpace(os.Getenv("SP_CONTRACT_MFA_EMAIL")); v != "" {
+			mfaEmail = v
+		}
+		if v := os.Getenv("SP_CONTRACT_MFA_PASSWORD"); v != "" {
+			mfaPassword = v
+		}
+		dir.add(mfaEmail, mfaPassword, true)
+	}
 
 	// The keys travel through the in-process Env only: no file, no OS environment.
 	// CONTRACT_SESSIONS=1 turns the session routes on (the gate sets it for the sessions suite).
@@ -207,14 +232,29 @@ func start(_ context.Context, o options) (*server, error) {
 	if os.Getenv("CONTRACT_SESSIONS") == "1" {
 		settings["SP_JWT_SESSION_ROUTES_ENABLED"] = "true"
 	}
+	opts := []spjwt.Option{spjwt.WithSubjectResolver[user](dir)}
+	capture := &otpCapture{latest: map[string]string{}}
+	if mfaOn {
+		// MFA: OTP and TOTP on, a random TOTP key (never written anywhere), codes "delivered" to capture.
+		settings["SP_JWT_MFA_ENABLED"] = "true"
+		settings["SP_JWT_OTP_ENABLED"] = "true"
+		settings["SP_JWT_TOTP_ENABLED"] = "true"
+		settings["SP_JWT_TOTP_ENCRYPTION_KEY"] = "base64:" + randomBase64Key()
+		settings["SP_JWT_TOTP_ISSUER"] = "Contract Harness"
+		opts = append(opts, spjwt.WithMFA(), spjwt.WithOTPSender(capture))
+	}
 	env := config.NewEnv(settings)
-	pkg := spjwt.New(spjwt.WithSubjectResolver[user](dir))
+	pkg := spjwt.New(opts...)
 	app, err := laravel.New(laravel.Options{
 		Env:      env,
 		Logger:   slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})),
 		Packages: []laravel.Package{pkg},
 		Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
-			mount(route, pkg, dir)
+			var begin challengeStarter
+			if mfaOn {
+				begin = mountMFA(route, pkg, dir, capture)
+			}
+			mount(route, pkg, dir, begin)
 		}},
 	})
 	if err != nil {
@@ -248,6 +288,9 @@ func start(_ context.Context, o options) (*server, error) {
 		if os.Getenv("CONTRACT_SESSIONS") == "1" {
 			lines = append(lines, "SP_CONTRACT_SESSIONS=1")
 		}
+		if mfaOn {
+			lines = append(lines, "SP_CONTRACT_MFA_EMAIL="+mfaEmail, "SP_CONTRACT_MFA_PASSWORD="+mfaPassword)
+		}
 		// The gate stops reading the credentials at this line.
 		lines = append(lines, "SP_CONTRACT_END=1")
 		for _, line := range lines {
@@ -266,7 +309,7 @@ func randomBase64Key() string {
 }
 
 // mount registers the host-style routes the client suites call.
-func mount(route *routing.Router, pkg *spjwt.Package, dir *directory) {
+func mount(route *routing.Router, pkg *spjwt.Package, dir *directory, startChallenge challengeStarter) {
 	r := route.JSON().Middleware(handlers.NoStore())
 	ep := pkg.TokenEndpoints()
 	errs := handlers.Errors{Mode: "raw"}
@@ -284,25 +327,14 @@ func mount(route *routing.Router, pkg *spjwt.Package, dir *directory) {
 		if !ok1 || !ok2 {
 			return errs.Unauthenticated()
 		}
-		id, ok := dir.authenticate(em, pw)
+		id, needsMFA, ok := dir.login(em, pw)
 		if !ok {
 			return errs.Unauthenticated()
 		}
-		svc, err := pkg.Tokens()
-		if err != nil {
-			return errs.Server()
+		if needsMFA && startChallenge != nil {
+			return startChallenge(req, id, em)
 		}
-		pair, err := svc.Issue(req.Context(), token.IssueRequest{
-			UserType: "user", UserID: id, IPAddress: req.IP(), UserAgent: req.Header.Get("User-Agent"),
-		})
-		if err != nil {
-			return errs.Server()
-		}
-		res := web.JSON(map[string]any{
-			"user":  map[string]any{"id": id, "email": em},
-			"token": ep.Payload(req.Context(), pair),
-		})
-		return ep.Attach(req.Context(), res, pair)
+		return issueLogin(req, pkg, id, em, token.IssueRequest{})
 	})
 	// The refresh and revoke handlers again under the host names; ?case= is ignored.
 	r.Limits(web.Limits{Body: handlers.MaxBodyBytes}).Post("/auth/refresh", ep.Refresh())
@@ -345,4 +377,26 @@ func main() {
 		}
 	}
 	srv.Close()
+}
+
+// issueLogin issues the token pair for user id and answers like /auth/login:
+// { user, token } plus the refresh cookie per the transport. ir carries what an
+// MFA challenge remembered (scopes, device, session); user, IP and agent are set here.
+func issueLogin(req *web.Request, pkg *spjwt.Package, id, email string, ir token.IssueRequest) *web.Response {
+	errs := handlers.Errors{Mode: "raw"}
+	svc, err := pkg.Tokens()
+	if err != nil {
+		return errs.Server()
+	}
+	ir.UserType, ir.UserID, ir.IPAddress, ir.UserAgent = "user", id, req.IP(), req.Header.Get("User-Agent")
+	pair, err := svc.Issue(req.Context(), ir)
+	if err != nil {
+		return errs.Server()
+	}
+	ep := pkg.TokenEndpoints()
+	res := web.JSON(map[string]any{
+		"user":  map[string]any{"id": id, "email": email},
+		"token": ep.Payload(req.Context(), pair),
+	})
+	return ep.Attach(req.Context(), res, pair)
 }

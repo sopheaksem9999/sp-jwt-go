@@ -2,12 +2,14 @@
 # Contract gate: runs the unmodified JS and Dart client suites against the sp-jwt-go
 # contract harness (internal/testapp/contract).
 #
-#   scripts/contract_gate.sh [--dry-run] [step ...]      steps: auth verify sessions dart (default: all)
+#   scripts/contract_gate.sh [--dry-run] [step ...]      steps: auth verify sessions mfa dart (default: all)
 #
 # Steps:
 #   js auth      pnpm vitest run test/core/auth.contract.test.ts        (live against the harness)
 #   js verify    pnpm vitest run test/verify/verify.contract.test.ts    (live against the harness)
 #   js sessions  pnpm vitest run test/sessions                          (live; the harness mounts /auth/sessions)
+#   js mfa       pnpm vitest run test/mfa/mfa.contract.test.ts          (live; the harness mounts the host MFA routes
+#                                                                        /auth/login, /auth/login/2fa, /auth/login/2fa/resend)
 #   dart         dart analyze && dart test   (offline: the Dart suites never read SP_CONTRACT_*)
 #
 # The harness binds 127.0.0.1 on a free port and is killed on exit. Its throwaway credentials
@@ -27,7 +29,7 @@ want=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry=1 ;;
-    auth|verify|sessions|dart) want+=("$1") ;;
+    auth|verify|sessions|mfa|dart) want+=("$1") ;;
     *) echo "contract_gate: unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
@@ -39,16 +41,17 @@ wanted() {
   return 1
 }
 
-UNSET="-u SP_CONTRACT_URL -u SP_CONTRACT_TOKEN -u SP_CONTRACT_ISSUER -u SP_CONTRACT_USER_EMAIL -u SP_CONTRACT_USER_PASSWORD -u SP_CONTRACT_SESSIONS -u SP_CONTRACT_EMAIL -u SP_CONTRACT_PASSWORD"
+UNSET="-u SP_CONTRACT_URL -u SP_CONTRACT_TOKEN -u SP_CONTRACT_ISSUER -u SP_CONTRACT_USER_EMAIL -u SP_CONTRACT_USER_PASSWORD -u SP_CONTRACT_SESSIONS -u SP_CONTRACT_MFA_EMAIL -u SP_CONTRACT_MFA_PASSWORD -u SP_CONTRACT_EMAIL -u SP_CONTRACT_PASSWORD"
 steps=()
 add() { steps+=("$1|$2"); }
 wanted auth     && add "js auth"     "(cd '$JS' && pnpm vitest run test/core/auth.contract.test.ts)"
 wanted verify   && add "js verify"   "(cd '$JS' && pnpm vitest run test/verify/verify.contract.test.ts)"
 wanted sessions && add "js sessions" "(cd '$JS' && pnpm vitest run test/sessions)"
+wanted mfa      && add "js mfa"      "(cd '$JS' && pnpm vitest run test/mfa/mfa.contract.test.ts)"
 wanted dart     && add "dart"        "(cd '$DART' && env $UNSET dart analyze && env $UNSET dart test)"
 
 if [ "$dry" = 1 ]; then
-  echo "go build -o <tmp>/contract ./internal/testapp/contract && CONTRACT_SESSIONS=1 <tmp>/contract --port <free> --print-env"
+  echo "go build -o <tmp>/contract ./internal/testapp/contract && CONTRACT_SESSIONS=1 CONTRACT_MFA=1 <tmp>/contract --port <free> --print-env"
   for entry in "${steps[@]}"; do echo "${entry#*|}"; done
   exit 0
 fi
@@ -68,6 +71,8 @@ go build -o "$WORK/contract" ./internal/testapp/contract
 
 # CONTRACT_SESSIONS=1 makes the harness mount /auth/sessions and print SP_CONTRACT_SESSIONS=1.
 export CONTRACT_SESSIONS=1
+# CONTRACT_MFA=1 mounts the host MFA routes and prints SP_CONTRACT_MFA_EMAIL / SP_CONTRACT_MFA_PASSWORD.
+export CONTRACT_MFA=1
 # The credentials travel over a pipe straight into this shell's environment (never a file).
 mkfifo "$WORK/env"
 "$WORK/contract" --port "$PORT" --print-env >"$WORK/env" 2>"$WORK/err" &
