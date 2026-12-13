@@ -26,6 +26,7 @@ type Store struct {
 	a       *accountState
 	k       *apikeyState
 	d       *deviceState
+	o       *oauthState
 	idType  string // SP_JWT_ID_TYPE: the form of device row keys
 }
 

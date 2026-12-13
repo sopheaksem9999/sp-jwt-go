@@ -142,3 +142,19 @@ type (
 	DeviceRevoked        struct{ DeviceID, UserType, UserID string }
 	DeviceUpgradedToUser struct{ DeviceID, UserType, UserID, SessionID string }
 )
+
+// OAuth server events (PHP OAuthTokenIssued, OAuthTokenRevoked, OAuthTokenExchanged,
+// OAuthClientCreated, ...). They carry ids only: never a token, a secret, a code or a hash.
+type (
+	OAuthTokenIssued           struct{ ClientID, AccessTokenID, GrantType string }
+	OAuthTokenRevoked          struct{ ClientID, Kind string } // Kind is access_token or refresh_token
+	OAuthTokenExchanged        struct{ ClientID, AccessTokenID, SubjectTokenID string }
+	OAuthRefreshReuseDetected  struct{ ClientID, RefreshTokenID string }
+	OAuthClientCreated         struct{ ClientID string }
+	OAuthClientRevoked         struct{ ClientID string }
+	OAuthClientSecretRotated   struct{ ClientID string }
+	OAuthAuthorizationApproved struct{ ClientID, UserType, UserID, CodeID string }
+	OAuthAuthorizationDenied   struct{ ClientID string }
+	OAuthDeviceCodeApproved    struct{ DeviceCodeID, ClientID, UserType, UserID string }
+	OAuthDeviceCodeDenied      struct{ DeviceCodeID, ClientID string }
+)

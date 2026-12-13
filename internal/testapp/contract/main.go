@@ -297,6 +297,15 @@ func start(_ context.Context, o options) (*server, error) {
 		settings["SP_JWT_API_KEYS_ENABLED"] = "true"
 		opts = append(opts, spjwt.WithAPIKeys())
 	}
+	// CONTRACT_OAUTH=1: the OAuth server on (strict PKCE, device flow, token exchange) with three seeded clients.
+	oauthOn := os.Getenv("CONTRACT_OAUTH") == "1"
+	if oauthOn {
+		settings["SP_JWT_OAUTH_SERVER_ENABLED"] = "true"
+		settings["SP_JWT_OAUTH_PKCE_STRICT"] = "true"
+		settings["SP_JWT_OAUTH_DEVICE_ENABLED"] = "true"
+		settings["SP_JWT_OAUTH_TOKEN_EXCHANGE_ENABLED"] = "true"
+		opts = append(opts, spjwt.WithOAuthServer())
+	}
 	env := config.NewEnv(settings)
 	pkg := spjwt.New(opts...)
 	app, err := laravel.New(laravel.Options{
@@ -368,6 +377,14 @@ func start(_ context.Context, o options) (*server, error) {
 				return nil, err
 			}
 			lines = append(lines, "SP_CONTRACT_API_KEY="+k.Plaintext)
+		}
+		if oauthOn {
+			oa, err := seedOAuth(app.Context(context.Background()), pkg)
+			if err != nil {
+				s.Close()
+				return nil, err
+			}
+			lines = append(lines, oa...)
 		}
 		// The gate stops reading the credentials at this line.
 		lines = append(lines, "SP_CONTRACT_END=1")

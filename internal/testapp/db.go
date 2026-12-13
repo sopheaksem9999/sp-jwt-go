@@ -18,6 +18,7 @@ import (
 	"github.com/sopheak/sp-jwt-go/modules/apikeys"
 	"github.com/sopheak/sp-jwt-go/modules/devices"
 	"github.com/sopheak/sp-jwt-go/modules/mfa"
+	"github.com/sopheak/sp-jwt-go/modules/oauth"
 	"github.com/sopheak/sp-jwt-go/modules/sessions"
 	"github.com/sopheak/sp-jwt-go/token"
 )
@@ -123,6 +124,16 @@ func (a *DBApp) Devices(t testing.TB) *devices.Service {
 	return svc
 }
 
+// OAuth returns the package's OAuth server.
+func (a *DBApp) OAuth(t testing.TB) *oauth.Service {
+	t.Helper()
+	svc, err := spjwt.From(a.Context()).OAuth()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return svc
+}
+
 // NewDB boots an app on kind (SQLite in a file under t.TempDir) without
 // RefreshDatabase, runs `migrate` and installs an event fake. env overlays
 // Env() (ES256 test keys are generated unless env sets key paths).
@@ -152,12 +163,14 @@ func NewDB(t testing.TB, kind Kind, env map[string]string, opts ...spjwt.Option)
 	ctx := client.Context()
 	if kind != SQLite {
 		for _, stmt := range []string{
+			"DROP TABLE IF EXISTS sp_oauth_device_codes", "DROP TABLE IF EXISTS sp_oauth_refresh_tokens", "DROP TABLE IF EXISTS sp_oauth_access_tokens",
+			"DROP TABLE IF EXISTS sp_oauth_auth_codes", "DROP TABLE IF EXISTS sp_oauth_consents", "DROP TABLE IF EXISTS sp_oauth_clients",
 			"DROP TABLE IF EXISTS sp_jwt_device_users", "DROP TABLE IF EXISTS sp_jwt_devices",
 			"DROP TABLE IF EXISTS sp_jwt_api_keys", "DROP TABLE IF EXISTS sp_jwt_password_reset_tokens", "DROP TABLE IF EXISTS sp_jwt_email_verification_tokens",
 			"DROP TABLE IF EXISTS sp_jwt_totp_recovery_codes", "DROP TABLE IF EXISTS sp_jwt_totp_factors",
 			"DROP TABLE IF EXISTS sp_jwt_first_factor_otp_codes", "DROP TABLE IF EXISTS sp_jwt_mfa_otp_codes", "DROP TABLE IF EXISTS sp_jwt_mfa_challenges",
 			"DROP TABLE IF EXISTS sp_jwt_refresh_tokens", "DROP TABLE IF EXISTS sp_jwt_access_tokens",
-			"DELETE FROM migrations WHERE migration LIKE '%sp_jwt_%'",
+			"DELETE FROM migrations WHERE migration LIKE '%sp_jwt_%' OR migration LIKE '%sp_oauth_%'",
 		} {
 			if _, err := db.Exec(ctx, stmt); err != nil && stmt[:6] != "DELETE" {
 				t.Fatal(err)

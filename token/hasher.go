@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"errors"
+	"sort"
 	"sync/atomic"
 )
 
@@ -77,6 +78,23 @@ func mac(key, secret string) []byte {
 // Hash hashes secret with the active key.
 func (h *SecretHasher) Hash(secret string) HashedSecret {
 	return HashedSecret{Hash: hex.EncodeToString(mac(h.keys[h.active].Key, secret)), KeyID: h.active}
+}
+
+// Candidates returns the hash of secret under every key that can still verify (the active key
+// first, then legacy keys, sorted by id), so a row can be found by its hash whichever key wrote it.
+func (h *SecretHasher) Candidates(secret string) []HashedSecret {
+	out := []HashedSecret{h.Hash(secret)}
+	ids := make([]string, 0, len(h.keys))
+	for id, k := range h.keys {
+		if id != h.active && k.State != KeyCompromised && k.Key != "" {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		out = append(out, HashedSecret{Hash: hex.EncodeToString(mac(h.keys[id].Key, secret)), KeyID: id})
+	}
+	return out
 }
 
 // Verify compares secret with a stored hash using the key the row names (empty

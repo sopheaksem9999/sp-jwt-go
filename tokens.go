@@ -96,6 +96,7 @@ func (p *Package) dataStoreLocked() (interface {
 	store.AccountStore
 	store.APIKeyStore
 	store.DeviceStore
+	store.OAuthStore
 }, error) {
 	type both interface {
 		store.SessionStore
@@ -104,6 +105,7 @@ func (p *Package) dataStoreLocked() (interface {
 		store.AccountStore
 		store.APIKeyStore
 		store.DeviceStore
+		store.OAuthStore
 	}
 	if p.data != nil {
 		return p.data.(both), nil

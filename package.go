@@ -21,6 +21,7 @@ import (
 	"github.com/sopheak/sp-jwt-go/modules/devices"
 	"github.com/sopheak/sp-jwt-go/modules/ffotp"
 	"github.com/sopheak/sp-jwt-go/modules/mfa"
+	"github.com/sopheak/sp-jwt-go/modules/oauth"
 	"github.com/sopheak/sp-jwt-go/modules/sessions"
 	"github.com/sopheak/sp-jwt-go/signing"
 	"github.com/sopheak/sp-jwt-go/store"
@@ -51,6 +52,7 @@ type Package struct {
 	account      *account.Service
 	apiKeys      *apikeys.Service
 	devices      *devices.Service
+	oauth        *oauth.Service
 }
 
 // New builds the package. Options apply on Register.
@@ -98,7 +100,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 		return st.envErr
 	}
 	if !skipStrict(args.Func()) {
-		if err := errors.Join(cfg.Validate(st.envelope, st.resolver != nil, st.otp != nil), cfg.validateFFOTP(st.ffResolver != nil), cfg.validateAccount(st)); err != nil {
+		if err := errors.Join(cfg.Validate(st.envelope, st.resolver != nil, st.otp != nil), cfg.validateFFOTP(st.ffResolver != nil), cfg.validateAccount(st), cfg.validateOAuth()); err != nil {
 			return err
 		}
 	}
@@ -108,7 +110,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	p.tokens, p.tokensErr, p.tokensSet, p.memory = nil, nil, false, nil
 	p.sessions, p.sessionStore = nil, nil
 	p.data, p.mfa, p.ffotp = nil, nil, nil
-	p.account, p.apiKeys, p.devices = nil, nil, nil
+	p.account, p.apiKeys, p.devices, p.oauth = nil, nil, nil, nil
 	p.mu.Unlock()
 
 	app.Services(p)
@@ -118,6 +120,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	app.Migrations(migrations.MFA(cfg.IDType)...)
 	app.Migrations(migrations.FFOTP()...)
 	app.Migrations(migrations.Devices(cfg.IDType)...)
+	app.Migrations(migrations.OAuth(cfg.IDType)...)
 	app.Commands(
 		&commands.Keys{Current: p.currentKeys},
 		&commands.JWKS{Repository: p.Keys},
@@ -140,6 +143,9 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	}
 	if cfg.DevicesEnabled || st.devices {
 		p.mountDeviceRoutes(app, cfg, st)
+	}
+	if cfg.OAuthEnabled || st.oauth {
+		p.mountOAuthRoutes(app, cfg)
 	}
 	return nil
 }

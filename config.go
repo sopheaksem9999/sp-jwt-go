@@ -122,6 +122,23 @@ type Config struct {
 	DevicesDefaultScopes  []string // SP_JWT_DEVICES_DEFAULT_SCOPES (Go env for PHP's config array), default device
 	DevicesAttestOnAuth   bool     // SP_JWT_DEVICES_ATTESTATION_ON_AUTHENTICATE (Go env for PHP's config key)
 
+	OAuthEnabled          bool   // SP_JWT_OAUTH_SERVER_ENABLED (spjwt.WithOAuthServer also enables the module)
+	OAuthPrefix           string // SP_JWT_OAUTH_ROUTE_PREFIX, default oauth
+	OAuthAccessTTLMin     int    // SP_JWT_OAUTH_ACCESS_TOKEN_TTL_MINUTES, default 60
+	OAuthRefreshTTLDays   int    // SP_JWT_OAUTH_REFRESH_TOKEN_TTL_DAYS, default 30
+	OAuthAuthCodeTTLMin   int    // SP_JWT_OAUTH_AUTH_CODE_TTL_MINUTES, default 10
+	OAuthRequirePKCE      bool   // SP_JWT_OAUTH_REQUIRE_PKCE_FOR_PUBLIC_CLIENTS, default true
+	OAuthPKCEStrict       bool   // SP_JWT_OAUTH_PKCE_STRICT, default false
+	OAuthIssuer           string // SP_JWT_OAUTH_ISSUER (fallback SP_JWT_ISSUER, then APP_URL)
+	OAuthOwnerClaims      bool   // SP_JWT_OAUTH_OWNER_CLAIMS
+	OAuthExchangeEnabled  bool   // SP_JWT_OAUTH_TOKEN_EXCHANGE_ENABLED
+	OAuthExchangeMaxDepth int    // SP_JWT_OAUTH_TOKEN_EXCHANGE_MAX_DEPTH, default 2, 1..5
+	OAuthDeviceEnabled    bool   // SP_JWT_OAUTH_DEVICE_ENABLED
+	OAuthDeviceTTLMin     int    // SP_JWT_OAUTH_DEVICE_TTL_MINUTES, default 15
+	OAuthDeviceInterval   int    // SP_JWT_OAUTH_DEVICE_INTERVAL_SECONDS, default 5
+	OAuthDeviceURI        string // SP_JWT_OAUTH_DEVICE_VERIFICATION_URI, default {issuer}/device
+	OAuthDeviceMaxCodes   int    // SP_JWT_OAUTH_DEVICE_MAX_USER_CODE_ATTEMPTS, default 5
+
 	Store         string // SP_JWT_STORE: database|memory
 	SchedulePrune bool   // SP_JWT_SCHEDULE_PRUNE (Go extension, default false)
 }
@@ -240,6 +257,23 @@ func ReadConfig(env *config.Env) Config {
 		DevicesPlatforms:      listOr(env.List("SP_JWT_DEVICES_PLATFORMS"), "web", "ios", "android", "desktop"),
 		DevicesDefaultScopes:  listOr(env.List("SP_JWT_DEVICES_DEFAULT_SCOPES"), "device"),
 
+		OAuthEnabled:          env.Bool("SP_JWT_OAUTH_SERVER_ENABLED", false),
+		OAuthPrefix:           strings.Trim(env.String("SP_JWT_OAUTH_ROUTE_PREFIX", "oauth"), "/"),
+		OAuthAccessTTLMin:     env.Int("SP_JWT_OAUTH_ACCESS_TOKEN_TTL_MINUTES", 60),
+		OAuthRefreshTTLDays:   env.Int("SP_JWT_OAUTH_REFRESH_TOKEN_TTL_DAYS", 30),
+		OAuthAuthCodeTTLMin:   env.Int("SP_JWT_OAUTH_AUTH_CODE_TTL_MINUTES", 10),
+		OAuthRequirePKCE:      env.Bool("SP_JWT_OAUTH_REQUIRE_PKCE_FOR_PUBLIC_CLIENTS", true),
+		OAuthPKCEStrict:       env.Bool("SP_JWT_OAUTH_PKCE_STRICT", false),
+		OAuthIssuer:           env.String("SP_JWT_OAUTH_ISSUER", env.String("SP_JWT_ISSUER", env.String("APP_URL", ""))),
+		OAuthOwnerClaims:      env.Bool("SP_JWT_OAUTH_OWNER_CLAIMS", false),
+		OAuthExchangeEnabled:  env.Bool("SP_JWT_OAUTH_TOKEN_EXCHANGE_ENABLED", false),
+		OAuthExchangeMaxDepth: env.Int("SP_JWT_OAUTH_TOKEN_EXCHANGE_MAX_DEPTH", 2),
+		OAuthDeviceEnabled:    env.Bool("SP_JWT_OAUTH_DEVICE_ENABLED", false),
+		OAuthDeviceTTLMin:     env.Int("SP_JWT_OAUTH_DEVICE_TTL_MINUTES", 15),
+		OAuthDeviceInterval:   env.Int("SP_JWT_OAUTH_DEVICE_INTERVAL_SECONDS", 5),
+		OAuthDeviceURI:        env.String("SP_JWT_OAUTH_DEVICE_VERIFICATION_URI", ""),
+		OAuthDeviceMaxCodes:   env.Int("SP_JWT_OAUTH_DEVICE_MAX_USER_CODE_ATTEMPTS", 5),
+
 		Store:         strings.ToLower(env.String("SP_JWT_STORE", "database")),
 		SchedulePrune: env.Bool("SP_JWT_SCHEDULE_PRUNE", false),
 	}
@@ -343,4 +377,23 @@ func hashKeyLen(key string) int {
 		return 0
 	}
 	return len(key)
+}
+
+// validateOAuth checks the OAuth server settings; errors name the key only.
+func (c Config) validateOAuth() error {
+	var errs []error
+	bad := func(key, why string) { errs = append(errs, fmt.Errorf("sp-jwt: %s %s", key, why)) }
+	if c.OAuthExchangeMaxDepth < 1 || c.OAuthExchangeMaxDepth > 5 {
+		bad("SP_JWT_OAUTH_TOKEN_EXCHANGE_MAX_DEPTH", "must be between 1 and 5")
+	}
+	for key, v := range map[string]int{
+		"SP_JWT_OAUTH_ACCESS_TOKEN_TTL_MINUTES": c.OAuthAccessTTLMin, "SP_JWT_OAUTH_REFRESH_TOKEN_TTL_DAYS": c.OAuthRefreshTTLDays,
+		"SP_JWT_OAUTH_AUTH_CODE_TTL_MINUTES": c.OAuthAuthCodeTTLMin, "SP_JWT_OAUTH_DEVICE_TTL_MINUTES": c.OAuthDeviceTTLMin,
+		"SP_JWT_OAUTH_DEVICE_INTERVAL_SECONDS": c.OAuthDeviceInterval, "SP_JWT_OAUTH_DEVICE_MAX_USER_CODE_ATTEMPTS": c.OAuthDeviceMaxCodes,
+	} {
+		if v < 1 {
+			bad(key, "must be at least 1")
+		}
+	}
+	return errors.Join(errs...)
 }

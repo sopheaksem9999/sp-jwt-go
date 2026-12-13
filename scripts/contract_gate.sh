@@ -2,7 +2,7 @@
 # Contract gate: runs the unmodified JS and Dart client suites against the sp-jwt-go
 # contract harness (internal/testapp/contract).
 #
-#   scripts/contract_gate.sh [--dry-run] [step ...]      steps: auth verify sessions mfa otp account dart (default: all)
+#   scripts/contract_gate.sh [--dry-run] [step ...]      steps: auth verify sessions mfa otp account oauth dart (default: all)
 #
 # Steps:
 #   js auth      pnpm vitest run test/core/auth.contract.test.ts        (live against the harness)
@@ -21,6 +21,7 @@
 #                                                                        /auth/forgot-password, /auth/reset-password,
 #                                                                        /auth/resend-email-verification, /auth/verify-email and seeds
 #                                                                        an API key, SP_CONTRACT_API_KEY, with two guarded probes)
+#   js oauth     pnpm vitest run test/oauth/oauth.contract.test.ts      (live; the harness enables /oauth/* and seeds SP_CONTRACT_OAUTH_* clients)
 #   dart         dart analyze && dart test   (offline: the Dart suites never read SP_CONTRACT_*)
 #
 # The harness binds 127.0.0.1 on a free port and is killed on exit. Its throwaway credentials
@@ -40,7 +41,7 @@ want=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry=1 ;;
-    auth|verify|sessions|mfa|otp|account|dart) want+=("$1") ;;
+    auth|verify|sessions|mfa|otp|account|oauth|dart) want+=("$1") ;;
     *) echo "contract_gate: unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
@@ -52,7 +53,7 @@ wanted() {
   return 1
 }
 
-UNSET="-u SP_CONTRACT_URL -u SP_CONTRACT_TOKEN -u SP_CONTRACT_ISSUER -u SP_CONTRACT_USER_EMAIL -u SP_CONTRACT_USER_PASSWORD -u SP_CONTRACT_SESSIONS -u SP_CONTRACT_MFA_EMAIL -u SP_CONTRACT_MFA_PASSWORD -u SP_CONTRACT_OTP_DESTINATION -u SP_CONTRACT_OTP_CODE -u SP_CONTRACT_EMAIL -u SP_CONTRACT_PASSWORD -u SP_CONTRACT_API_KEY"
+UNSET="-u SP_CONTRACT_URL -u SP_CONTRACT_TOKEN -u SP_CONTRACT_ISSUER -u SP_CONTRACT_USER_EMAIL -u SP_CONTRACT_USER_PASSWORD -u SP_CONTRACT_SESSIONS -u SP_CONTRACT_MFA_EMAIL -u SP_CONTRACT_MFA_PASSWORD -u SP_CONTRACT_OTP_DESTINATION -u SP_CONTRACT_OTP_CODE -u SP_CONTRACT_EMAIL -u SP_CONTRACT_PASSWORD -u SP_CONTRACT_API_KEY -u SP_CONTRACT_OAUTH_CLIENT_ID -u SP_CONTRACT_OAUTH_CLIENT_SECRET -u SP_CONTRACT_OAUTH_PUBLIC_CLIENT_ID -u SP_CONTRACT_OAUTH_DEVICE_CLIENT_ID"
 steps=()
 add() { steps+=("$1|$2"); }
 wanted auth     && add "js auth"     "(cd '$JS' && pnpm vitest run test/core/auth.contract.test.ts)"
@@ -61,10 +62,11 @@ wanted sessions && add "js sessions" "(cd '$JS' && pnpm vitest run test/sessions
 wanted mfa      && add "js mfa"      "(cd '$JS' && pnpm vitest run test/mfa/mfa.contract.test.ts)"
 wanted otp      && add "js otp"      "(cd '$JS' && pnpm vitest run test/otp/otp.contract.test.ts)"
 wanted account  && add "js account"  "(cd '$JS' && pnpm vitest run test/account/account.contract.test.ts)"
+wanted oauth    && add "js oauth"    "(cd '$JS' && pnpm vitest run test/oauth/oauth.contract.test.ts)"
 wanted dart     && add "dart"        "(cd '$DART' && env $UNSET dart analyze && env $UNSET dart test)"
 
 if [ "$dry" = 1 ]; then
-  echo "go build -o <tmp>/contract ./internal/testapp/contract && CONTRACT_SESSIONS=1 CONTRACT_MFA=1 CONTRACT_OTP=1 CONTRACT_ACCOUNT=1 CONTRACT_API_KEYS=1 <tmp>/contract --port <free> --print-env"
+  echo "go build -o <tmp>/contract ./internal/testapp/contract && CONTRACT_SESSIONS=1 CONTRACT_MFA=1 CONTRACT_OTP=1 CONTRACT_ACCOUNT=1 CONTRACT_API_KEYS=1 CONTRACT_OAUTH=1 <tmp>/contract --port <free> --print-env"
   for entry in "${steps[@]}"; do echo "${entry#*|}"; done
   exit 0
 fi
@@ -91,6 +93,8 @@ export CONTRACT_OTP=1
 # CONTRACT_ACCOUNT=1 mounts the host account routes; CONTRACT_API_KEYS=1 seeds SP_CONTRACT_API_KEY and two guarded probes.
 export CONTRACT_ACCOUNT=1
 export CONTRACT_API_KEYS=1
+# CONTRACT_OAUTH=1 enables the OAuth server, seeds three clients and prints SP_CONTRACT_OAUTH_CLIENT_ID / _CLIENT_SECRET / _PUBLIC_CLIENT_ID / _DEVICE_CLIENT_ID.
+export CONTRACT_OAUTH=1
 # The credentials travel over a pipe straight into this shell's environment (never a file).
 mkfifo "$WORK/env"
 "$WORK/contract" --port "$PORT" --print-env >"$WORK/env" 2>"$WORK/err" &

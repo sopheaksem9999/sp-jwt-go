@@ -461,3 +461,38 @@ func TestAccountAndAPIKeyRoutesAreOffUnlessAskedAndThenRunTheFlows(t *testing.T)
 		t.Fatalf("a missing scope: %d", c)
 	}
 }
+
+func TestOAuthModePrintsSeededClientsAndServesTheEndpoints(t *testing.T) {
+	t.Setenv("APP_ENV", "testing")
+	t.Setenv("CONTRACT_OAUTH", "1")
+	var env bytes.Buffer
+	srv, err := start(context.Background(), options{bind: "127.0.0.1", port: 0, printEnv: true, out: &env})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	vars := map[string]string{}
+	sc := bufio.NewScanner(&env)
+	for sc.Scan() {
+		k, v, _ := strings.Cut(sc.Text(), "=")
+		vars[k] = v
+	}
+	for _, k := range []string{"SP_CONTRACT_OAUTH_CLIENT_ID", "SP_CONTRACT_OAUTH_CLIENT_SECRET", "SP_CONTRACT_OAUTH_PUBLIC_CLIENT_ID", "SP_CONTRACT_OAUTH_DEVICE_CLIENT_ID"} {
+		if vars[k] == "" {
+			t.Fatalf("%s missing", k)
+		}
+	}
+	body := strings.NewReader("grant_type=client_credentials&scope=records:read")
+	req, _ := http.NewRequest(http.MethodPost, vars["SP_CONTRACT_URL"]+"/oauth/token", body)
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.SetBasicAuth(vars["SP_CONTRACT_OAUTH_CLIENT_ID"], vars["SP_CONTRACT_OAUTH_CLIENT_SECRET"])
+	res, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(res.Body)
+	if res.StatusCode != 200 || !strings.Contains(string(raw), "access_token") {
+		t.Fatalf("token: %d %s", res.StatusCode, raw)
+	}
+}
