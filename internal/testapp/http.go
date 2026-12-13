@@ -60,6 +60,7 @@ type HTTP struct {
 	*laraveltest.Client
 	Users *Users
 	Svc   *token.Service
+	Pkg   *spjwt.Package
 }
 
 // HostRoutes registers host routes next to the package; pkg is the package
@@ -100,7 +101,7 @@ func NewHTTPRoutes(t testing.TB, env map[string]string, routes HostRoutes, opts 
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &HTTP{Client: c, Users: users, Svc: svc}
+	return &HTTP{Client: c, Users: users, Svc: svc, Pkg: pkg}
 }
 
 // Issue mints a pair for user id with scopes in a new session.

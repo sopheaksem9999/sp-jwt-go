@@ -18,6 +18,7 @@ import (
 	"github.com/sopheak/sp-jwt-go/migrations"
 	"github.com/sopheak/sp-jwt-go/modules/account"
 	"github.com/sopheak/sp-jwt-go/modules/apikeys"
+	"github.com/sopheak/sp-jwt-go/modules/devices"
 	"github.com/sopheak/sp-jwt-go/modules/ffotp"
 	"github.com/sopheak/sp-jwt-go/modules/mfa"
 	"github.com/sopheak/sp-jwt-go/modules/sessions"
@@ -49,6 +50,7 @@ type Package struct {
 	ffotp        *ffotp.Broker
 	account      *account.Service
 	apiKeys      *apikeys.Service
+	devices      *devices.Service
 }
 
 // New builds the package. Options apply on Register.
@@ -106,7 +108,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	p.tokens, p.tokensErr, p.tokensSet, p.memory = nil, nil, false, nil
 	p.sessions, p.sessionStore = nil, nil
 	p.data, p.mfa, p.ffotp = nil, nil, nil
-	p.account, p.apiKeys = nil, nil
+	p.account, p.apiKeys, p.devices = nil, nil, nil
 	p.mu.Unlock()
 
 	app.Services(p)
@@ -115,10 +117,12 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	app.Migrations(migrations.APIKeys()...)
 	app.Migrations(migrations.MFA(cfg.IDType)...)
 	app.Migrations(migrations.FFOTP()...)
+	app.Migrations(migrations.Devices(cfg.IDType)...)
 	app.Commands(
 		&commands.Keys{Current: p.currentKeys},
 		&commands.JWKS{Repository: p.Keys},
 		&commands.Validate{Report: p.validateReport},
+		&commands.PruneDevices{Prune: p.pruneDevices, DefaultDays: cfg.DevicesPruneDays},
 	)
 	if cfg.JWKSEnabled {
 		app.Bare(func(route *routing.Router, _ *config.Config) {
@@ -133,6 +137,9 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	}
 	if cfg.FFOTPEnabled {
 		p.mountFFOTPRoutes(app, cfg, st)
+	}
+	if cfg.DevicesEnabled || st.devices {
+		p.mountDeviceRoutes(app, cfg, st)
 	}
 	return nil
 }

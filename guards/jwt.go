@@ -62,7 +62,7 @@ func authenticate[U any](r *web.Request, tokens func() (*token.Service, error), 
 	if err != nil {
 		return nil, err
 	}
-	if IsDevice(v.Claims) {
+	if token.IsDeviceToken(v) {
 		return nil, nil
 	}
 	finder, err := users()
@@ -99,7 +99,7 @@ func BearerSession(r *web.Request, svc *token.Service, exists func(ctx context.C
 	if err != nil {
 		return "", err
 	}
-	if IsDevice(v.Claims) {
+	if token.IsDeviceToken(v) {
 		return "", nil
 	}
 	if exists != nil {

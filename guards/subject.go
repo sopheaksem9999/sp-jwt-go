@@ -65,7 +65,7 @@ func authenticateSubject(r *web.Request, tokens func() (*token.Service, error), 
 	if err != nil {
 		return nil, err
 	}
-	if IsDevice(v.Claims) {
+	if token.IsDeviceToken(v) {
 		return nil, nil
 	}
 	if exists != nil {

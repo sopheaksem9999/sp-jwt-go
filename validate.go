@@ -39,6 +39,10 @@ func (p *Package) validateReport(context.Context) commands.Report {
 		}
 	}
 
+	if (cfg.DevicesEnabled || st.devices) && cfg.DevicesAttestationReq && st.attestation == nil {
+		rep.Errors = append(rep.Errors, "sp-jwt: SP_JWT_DEVICES_ATTESTATION_REQUIRED is true but no attestation verifier is bound; every device registration would be refused (bind one with spjwt.WithDevices(spjwt.WithAttestation(...)))")
+	}
+
 	warn := func(key, why string) { rep.Warnings = append(rep.Warnings, "sp-jwt: "+key+" "+why) }
 	if cfg.ClockSkewSecs > 300 {
 		warn("SP_JWT_CLOCK_SKEW_SECONDS", "is above 300 seconds; a wide skew keeps expired access tokens usable for longer")

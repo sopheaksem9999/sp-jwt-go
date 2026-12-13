@@ -8,6 +8,7 @@ import (
 
 	"github.com/sopheak/sp-jwt-go/envelope"
 	"github.com/sopheak/sp-jwt-go/modules/account"
+	"github.com/sopheak/sp-jwt-go/modules/devices"
 	"github.com/sopheak/sp-jwt-go/modules/ffotp"
 )
 
@@ -28,6 +29,8 @@ type settings struct {
 	// sessionMiddleware runs after the guard on the session routes (PHP
 	// session_routes.middleware, e.g. a throttle).
 	sessionMiddleware []web.Middleware
+
+	attestation devices.AttestationVerifier
 
 	sessions, mfa, devices, oauth bool
 	account, apiKeys              bool
@@ -90,8 +93,23 @@ func WithSessionMiddleware(m ...web.Middleware) Option {
 // OTP delivery an OTPSender (WithOTPSender).
 func WithMFA() Option { return func(s *settings) { s.mfa = true } }
 
-// WithDevices enables the devices module (stub).
-func WithDevices() Option { return func(s *settings) { s.devices = true } }
+// DeviceOption configures the devices module.
+type DeviceOption func(*settings)
+
+// WithAttestation binds the host's platform attestation verifier.
+func WithAttestation(v devices.AttestationVerifier) DeviceOption {
+	return func(s *settings) { s.attestation = v }
+}
+
+// WithDevices enables the devices module.
+func WithDevices(opts ...DeviceOption) Option {
+	return func(s *settings) {
+		s.devices = true
+		for _, o := range opts {
+			o(s)
+		}
+	}
+}
 
 // WithOAuthServer enables the OAuth server module (stub).
 func WithOAuthServer() Option { return func(s *settings) { s.oauth = true } }

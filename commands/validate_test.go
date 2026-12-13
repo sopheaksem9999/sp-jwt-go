@@ -1,13 +1,16 @@
 package commands_test
 
 import (
+	"context"
 	"strings"
 	"testing"
 
 	"go.laravel.com/laraveltest"
 
+	spjwt "github.com/sopheak/sp-jwt-go"
 	"github.com/sopheak/sp-jwt-go/internal/args"
 	"github.com/sopheak/sp-jwt-go/internal/testapp"
+	"github.com/sopheak/sp-jwt-go/modules/devices"
 )
 
 func validEnv(t *testing.T) map[string]string {
@@ -107,4 +110,23 @@ func TestValidateWarnsAboutRiskySettings(t *testing.T) {
 	if !strings.Contains(out, "SP_JWT_STORE") || !strings.Contains(out, "SP_JWT_REFRESH_COOKIE_SAME_SITE") {
 		t.Fatalf("warnings missing:\n%s", out)
 	}
+}
+
+func TestValidateReportsRequiredAttestationWithoutAVerifier(t *testing.T) {
+	env := validEnv(t)
+	env["SP_JWT_DEVICES_ENABLED"] = "true"
+	env["SP_JWT_DEVICES_ATTESTATION_REQUIRED"] = "true"
+	for name, opts := range map[string][]spjwt.Option{"no option": nil, "nil verifier": {spjwt.WithDevices(spjwt.WithAttestation(nil))}} {
+		c := testapp.New(t, opts, laraveltest.Env(env))
+		res := c.Command("sp-jwt:validate").AssertFailed()
+		if out := res.Stdout + res.Stderr; !strings.Contains(out, "SP_JWT_DEVICES_ATTESTATION_REQUIRED") {
+			t.Fatalf("%s: %s", name, out)
+		}
+	}
+	verifier := devices.VerifierFunc(func(context.Context, devices.AttestationRequest) (bool, error) { return true, nil })
+	c := testapp.New(t, []spjwt.Option{spjwt.WithDevices(spjwt.WithAttestation(verifier))}, laraveltest.Env(env))
+	c.Command("sp-jwt:validate").AssertSuccessful()
+	// and the check is only about the module being on
+	env["SP_JWT_DEVICES_ENABLED"] = "false"
+	testapp.New(t, nil, laraveltest.Env(env)).Command("sp-jwt:validate").AssertSuccessful()
 }

@@ -57,12 +57,20 @@ type rule struct {
 	required bool
 	max      int
 	in       []string
+	array    bool // a JSON object or list (Laravel's array rule)
 }
 
 type validation struct {
 	order    []string
 	messages map[string]string
 	count    int
+}
+
+// add records a failure of a rule the generic checks do not cover.
+func (v *validation) add(field, msg string) {
+	v.order = append(v.order, field)
+	v.messages[field] = msg
+	v.count++
 }
 
 func (v *validation) check(r rule) (string, bool) {
@@ -85,6 +93,13 @@ func (v *validation) check(r rule) (string, bool) {
 		}
 		return "", true
 	}
+	if r.array {
+		switch r.value.(type) {
+		case map[string]any, []any:
+			return "", true
+		}
+		return fail("The " + attr + " field must be an array.")
+	}
 	s, ok := r.value.(string)
 	if !ok {
 		return fail("The " + attr + " field must be a string.")
@@ -106,7 +121,10 @@ func (v *validation) check(r rule) (string, bool) {
 
 // invalid is Laravel's 422: the first message, "(and N more errors)", and the
 // errors object.
-func (o *OTP) invalid(v *validation) *web.Response {
+func (o *OTP) invalid(v *validation) *web.Response { return o.errs().validation(v) }
+
+// validation is Laravel's 422 for the failed rules of v.
+func (e Errors) validation(v *validation) *web.Response {
 	msg := v.messages[v.order[0]]
 	switch more := v.count - 1; {
 	case more == 1:
@@ -118,7 +136,7 @@ func (o *OTP) invalid(v *validation) *web.Response {
 	for _, f := range v.order {
 		errors[f] = []any{v.messages[f]}
 	}
-	return o.errs().body(http.StatusUnprocessableEntity, msg, map[string]any{"errors": errors})
+	return e.body(http.StatusUnprocessableEntity, msg, map[string]any{"errors": errors})
 }
 
 func destination(channel, value string) ffotp.Destination {

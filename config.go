@@ -113,6 +113,15 @@ type Config struct {
 	SessionRoutesEnabled bool   // SP_JWT_SESSION_ROUTES_ENABLED
 	SessionRoutesPrefix  string // SP_JWT_SESSION_ROUTES_PREFIX
 
+	DevicesEnabled        bool     // SP_JWT_DEVICES_ENABLED (spjwt.WithDevices also enables the module)
+	DevicesPrefix         string   // SP_JWT_DEVICES_ROUTE_PREFIX, default auth
+	DevicesRateLimit      int      // SP_JWT_DEVICES_RATE_LIMIT per minute per client address, default 10
+	DevicesAttestationReq bool     // SP_JWT_DEVICES_ATTESTATION_REQUIRED
+	DevicesPruneDays      int      // SP_JWT_DEVICES_PRUNE_INACTIVE_DAYS, default 180
+	DevicesPlatforms      []string // SP_JWT_DEVICES_PLATFORMS (Go env for PHP's config array), default web,ios,android,desktop
+	DevicesDefaultScopes  []string // SP_JWT_DEVICES_DEFAULT_SCOPES (Go env for PHP's config array), default device
+	DevicesAttestOnAuth   bool     // SP_JWT_DEVICES_ATTESTATION_ON_AUTHENTICATE (Go env for PHP's config key)
+
 	Store         string // SP_JWT_STORE: database|memory
 	SchedulePrune bool   // SP_JWT_SCHEDULE_PRUNE (Go extension, default false)
 }
@@ -222,9 +231,26 @@ func ReadConfig(env *config.Env) Config {
 		SessionRoutesEnabled: env.Bool("SP_JWT_SESSION_ROUTES_ENABLED", false),
 		SessionRoutesPrefix:  strings.Trim(env.String("SP_JWT_SESSION_ROUTES_PREFIX", "auth/sessions"), "/"),
 
+		DevicesEnabled:        env.Bool("SP_JWT_DEVICES_ENABLED", false),
+		DevicesPrefix:         strings.Trim(env.String("SP_JWT_DEVICES_ROUTE_PREFIX", "auth"), "/"),
+		DevicesRateLimit:      max(1, env.Int("SP_JWT_DEVICES_RATE_LIMIT", 10)),
+		DevicesAttestationReq: env.Bool("SP_JWT_DEVICES_ATTESTATION_REQUIRED", false),
+		DevicesAttestOnAuth:   env.Bool("SP_JWT_DEVICES_ATTESTATION_ON_AUTHENTICATE", false),
+		DevicesPruneDays:      max(1, env.Int("SP_JWT_DEVICES_PRUNE_INACTIVE_DAYS", 180)),
+		DevicesPlatforms:      listOr(env.List("SP_JWT_DEVICES_PLATFORMS"), "web", "ios", "android", "desktop"),
+		DevicesDefaultScopes:  listOr(env.List("SP_JWT_DEVICES_DEFAULT_SCOPES"), "device"),
+
 		Store:         strings.ToLower(env.String("SP_JWT_STORE", "database")),
 		SchedulePrune: env.Bool("SP_JWT_SCHEDULE_PRUNE", false),
 	}
+}
+
+// listOr returns l, or def when l is empty.
+func listOr(l []string, def ...string) []string {
+	if len(l) == 0 {
+		return def
+	}
+	return l
 }
 
 // String is redacted: it never prints a key, hash key or PEM.

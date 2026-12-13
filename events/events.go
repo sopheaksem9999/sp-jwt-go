@@ -133,3 +133,12 @@ type (
 	ApiKeyRevoked struct{ KeyID string }
 	ApiKeyRotated struct{ OldKeyID, NewKeyID string }
 )
+
+// Device events (PHP DeviceRegistered, DeviceRevoked, DeviceUpgradedToUser). DeviceID is the
+// public device id; they carry no credential, hash or attestation data. A DeviceRevoked
+// without UserType/UserID revoked the whole device; with them it signed one user out of it.
+type (
+	DeviceRegistered     struct{ DeviceID, Platform string }
+	DeviceRevoked        struct{ DeviceID, UserType, UserID string }
+	DeviceUpgradedToUser struct{ DeviceID, UserType, UserID, SessionID string }
+)

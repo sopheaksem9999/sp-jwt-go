@@ -66,3 +66,48 @@ func RequireAnyApiKeyScope(scopes ...string) web.Middleware {
 
 // APIKeyFrom returns the API key that authenticated the request.
 func APIKeyFrom(ctx context.Context) (guards.APIKey, bool) { return guards.APIKeyFrom(ctx) }
+
+// Device is the principal of AuthenticateDevice, Principal the one of
+// AuthenticateUserOrDevice (see guards.Principal; UserAs[U] reads the host user).
+type (
+	Device    = guards.Device
+	Principal = guards.Principal
+)
+
+// UserAs returns the host user of a Principal that is a user.
+func UserAs[U any](p Principal) (*U, bool) { return guards.UserAs[U](p) }
+
+// AuthenticateDevice authenticates the request by a device access token (from
+// POST /auth/devices or /auth/devices/token) with the framework's request guard:
+// r.User[spjwt.Device]() is the device and spjwt.ClaimsFrom carries its claims. A user
+// token, a revoked or unknown device and anything else is a plain 401. Needs the
+// devices module.
+func AuthenticateDevice(p *Package) web.Middleware {
+	return guards.AuthenticateDevice(p.Tokens, p.Devices)
+}
+
+// AuthenticateUserOrDevice accepts a user token (like AuthenticateJwt[U]) or a device
+// token. One request carries one principal type, so the principal is the union
+// spjwt.Principal: r.User[spjwt.Principal]() has a Device, or the host user for
+// spjwt.UserAs[U]. Everything else is a plain 401.
+func AuthenticateUserOrDevice[U auth.Authenticatable](p *Package) web.Middleware {
+	return guards.AuthenticateUserOrDevice[U](p.Tokens, func() (guards.Finder[U], error) {
+		p.mu.Lock()
+		r := p.state.resolver
+		p.mu.Unlock()
+		f, ok := r.(SubjectResolver[U])
+		if !ok {
+			return nil, ErrNoSubjectResolver
+		}
+		return f, nil
+	}, p.Devices)
+}
+
+// RequireDeviceScope passes when the device token grants every scope ("*" grants all).
+// Run it after AuthenticateDevice or AuthenticateUserOrDevice; a user token is a 403.
+func RequireDeviceScope(scopes ...string) web.Middleware { return guards.RequireDeviceScope(scopes...) }
+
+// RequireAnyDeviceScope passes when the device token grants at least one scope.
+func RequireAnyDeviceScope(scopes ...string) web.Middleware {
+	return guards.RequireAnyDeviceScope(scopes...)
+}

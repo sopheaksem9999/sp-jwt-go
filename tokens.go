@@ -95,6 +95,7 @@ func (p *Package) dataStoreLocked() (interface {
 	store.FFOTPStore
 	store.AccountStore
 	store.APIKeyStore
+	store.DeviceStore
 }, error) {
 	type both interface {
 		store.SessionStore
@@ -102,6 +103,7 @@ func (p *Package) dataStoreLocked() (interface {
 		store.FFOTPStore
 		store.AccountStore
 		store.APIKeyStore
+		store.DeviceStore
 	}
 	if p.data != nil {
 		return p.data.(both), nil
@@ -112,6 +114,7 @@ func (p *Package) dataStoreLocked() (interface {
 		if err != nil {
 			return nil, err
 		}
+		m.SetIDType(p.cfg.IDType)
 		p.memory, st = m, m
 	} else {
 		st = sqlstore.New(p.cfg.IDType)

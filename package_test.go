@@ -185,3 +185,24 @@ func TestSessionAndNewDeviceSettingsAreOffByDefaultWithPHPNames(t *testing.T) {
 		t.Fatalf("read: %+v", c)
 	}
 }
+
+func TestDeviceSettingsAreOffByDefaultWithPHPNamesAndDefaults(t *testing.T) {
+	c := spjwt.ReadConfig(config.NewEnv(nil))
+	if c.DevicesEnabled || c.DevicesPrefix != "auth" || c.DevicesRateLimit != 10 || c.DevicesAttestationReq || c.DevicesAttestOnAuth || c.DevicesPruneDays != 180 {
+		t.Fatalf("defaults: %+v", c)
+	}
+	if fmt.Sprint(c.DevicesPlatforms) != "[web ios android desktop]" || fmt.Sprint(c.DevicesDefaultScopes) != "[device]" {
+		t.Fatalf("lists: %v %v", c.DevicesPlatforms, c.DevicesDefaultScopes)
+	}
+	c = spjwt.ReadConfig(config.NewEnv(map[string]string{
+		"SP_JWT_DEVICES_ENABLED": "true", "SP_JWT_DEVICES_ROUTE_PREFIX": "/api/v1/", "SP_JWT_DEVICES_RATE_LIMIT": "0",
+		"SP_JWT_DEVICES_ATTESTATION_REQUIRED": "true", "SP_JWT_DEVICES_PRUNE_INACTIVE_DAYS": "-4",
+		"SP_JWT_DEVICES_PLATFORMS": "web, ios", "SP_JWT_DEVICES_DEFAULT_SCOPES": "device,sync",
+	}))
+	if !c.DevicesEnabled || c.DevicesPrefix != "api/v1" || c.DevicesRateLimit != 1 || !c.DevicesAttestationReq || c.DevicesPruneDays != 1 {
+		t.Fatalf("read: %+v", c)
+	}
+	if fmt.Sprint(c.DevicesPlatforms) != "[web ios]" || fmt.Sprint(c.DevicesDefaultScopes) != "[device sync]" {
+		t.Fatalf("lists: %v %v", c.DevicesPlatforms, c.DevicesDefaultScopes)
+	}
+}

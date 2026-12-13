@@ -25,6 +25,8 @@ type Store struct {
 	f       *ffotpState // the first-factor OTP table, created on first use (guarded by mu)
 	a       *accountState
 	k       *apikeyState
+	d       *deviceState
+	idType  string // SP_JWT_ID_TYPE: the form of device row keys
 }
 
 type txKey struct{}
@@ -36,6 +38,13 @@ func New(appEnv string) (*Store, error) {
 		return &Store{access: map[string]store.AccessRecord{}, refresh: map[string]store.RefreshRecord{}}, nil
 	}
 	return nil, errors.New("sp-jwt: the memory store is only allowed when APP_ENV is local, testing, dev or development")
+}
+
+// SetIDType sets the form of device row keys: "uuid", else sequential integers.
+func (s *Store) SetIDType(idType string) {
+	s.mu.Lock()
+	s.idType = idType
+	s.mu.Unlock()
 }
 
 // Atomically serializes fn against every other Atomically call. Nested calls run

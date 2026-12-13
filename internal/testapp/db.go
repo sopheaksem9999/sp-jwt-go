@@ -16,6 +16,7 @@ import (
 	spjwt "github.com/sopheak/sp-jwt-go"
 	"github.com/sopheak/sp-jwt-go/modules/account"
 	"github.com/sopheak/sp-jwt-go/modules/apikeys"
+	"github.com/sopheak/sp-jwt-go/modules/devices"
 	"github.com/sopheak/sp-jwt-go/modules/mfa"
 	"github.com/sopheak/sp-jwt-go/modules/sessions"
 	"github.com/sopheak/sp-jwt-go/token"
@@ -112,6 +113,16 @@ func (a *DBApp) APIKeys(t testing.TB) *apikeys.Service {
 	return svc
 }
 
+// Devices returns the package's device service.
+func (a *DBApp) Devices(t testing.TB) *devices.Service {
+	t.Helper()
+	svc, err := spjwt.From(a.Context()).Devices()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return svc
+}
+
 // NewDB boots an app on kind (SQLite in a file under t.TempDir) without
 // RefreshDatabase, runs `migrate` and installs an event fake. env overlays
 // Env() (ES256 test keys are generated unless env sets key paths).
@@ -141,6 +152,7 @@ func NewDB(t testing.TB, kind Kind, env map[string]string, opts ...spjwt.Option)
 	ctx := client.Context()
 	if kind != SQLite {
 		for _, stmt := range []string{
+			"DROP TABLE IF EXISTS sp_jwt_device_users", "DROP TABLE IF EXISTS sp_jwt_devices",
 			"DROP TABLE IF EXISTS sp_jwt_api_keys", "DROP TABLE IF EXISTS sp_jwt_password_reset_tokens", "DROP TABLE IF EXISTS sp_jwt_email_verification_tokens",
 			"DROP TABLE IF EXISTS sp_jwt_totp_recovery_codes", "DROP TABLE IF EXISTS sp_jwt_totp_factors",
 			"DROP TABLE IF EXISTS sp_jwt_first_factor_otp_codes", "DROP TABLE IF EXISTS sp_jwt_mfa_otp_codes", "DROP TABLE IF EXISTS sp_jwt_mfa_challenges",

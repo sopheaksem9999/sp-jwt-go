@@ -78,19 +78,23 @@ var rank = map[string]int{
 	"last_used_at": 36, "created_at": 37,
 }
 
-func jsonResponse(status int, v any) *web.Response {
-	return web.JSON(rawJSON(encode(v, true))).WithStatus(status)
+func jsonResponse(status int, v any) *web.Response { return jsonResponseRanked(status, v, rank) }
+
+// jsonResponseRanked encodes with another key order (the device payload puts device_id and
+// device_credential before the token keys, which the sessions listing orders differently).
+func jsonResponseRanked(status int, v any, ranks map[string]int) *web.Response {
+	return web.JSON(rawJSON(encode(v, true, ranks))).WithStatus(status)
 }
 
 // encode writes v as JSON with PHP's key order. A nested empty map is a PHP
 // empty array ([]); the top-level empty map is the empty object ({}).
-func encode(v any, top bool) []byte {
+func encode(v any, top bool, ranks map[string]int) []byte {
 	var b bytes.Buffer
-	write(&b, v, top)
+	write(&b, v, top, ranks)
 	return b.Bytes()
 }
 
-func write(b *bytes.Buffer, v any, top bool) {
+func write(b *bytes.Buffer, v any, top bool, rank map[string]int) {
 	switch t := v.(type) {
 	case map[string]any:
 		if len(t) == 0 {
@@ -124,7 +128,7 @@ func write(b *bytes.Buffer, v any, top bool) {
 			kb, _ := json.Marshal(k)
 			b.Write(kb)
 			b.WriteByte(':')
-			write(b, t[k], false)
+			write(b, t[k], false, rank)
 		}
 		b.WriteByte('}')
 	case []any:
@@ -133,7 +137,7 @@ func write(b *bytes.Buffer, v any, top bool) {
 			if i > 0 {
 				b.WriteByte(',')
 			}
-			write(b, x, false)
+			write(b, x, false, rank)
 		}
 		b.WriteByte(']')
 	default:
