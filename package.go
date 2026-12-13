@@ -14,7 +14,10 @@ import (
 	"github.com/sopheak/sp-jwt-go/commands"
 	"github.com/sopheak/sp-jwt-go/envelope"
 	"github.com/sopheak/sp-jwt-go/handlers"
+	"github.com/sopheak/sp-jwt-go/migrations"
 	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheak/sp-jwt-go/store/memory"
+	"github.com/sopheak/sp-jwt-go/token"
 )
 
 // Package implements laravel.Package.
@@ -27,6 +30,11 @@ type Package struct {
 	repo    *signing.Repository
 	repoErr error
 	loaded  bool
+
+	tokens    *token.Service
+	tokensErr error
+	tokensSet bool
+	memory    *memory.Store
 }
 
 // New builds the package. Options apply on Register.
@@ -84,9 +92,11 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	p.mu.Lock()
 	p.cfg, p.state = cfg, st
 	p.repo, p.repoErr, p.loaded = nil, nil, false // assign, never append: Register may run twice
+	p.tokens, p.tokensErr, p.tokensSet, p.memory = nil, nil, false, nil
 	p.mu.Unlock()
 
 	app.Services(p)
+	app.Migrations(migrations.AccessRefresh(cfg.IDType)...)
 	app.Commands(
 		&commands.Keys{Current: p.currentKeys},
 		&commands.JWKS{Repository: p.Keys},

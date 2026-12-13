@@ -1,0 +1,48 @@
+// Package events holds the events sp-jwt-go dispatches. They carry identifiers
+// only: never a token, a secret, a hash or a key. Listen with event.Listen.
+package events
+
+// TokenIssued is dispatched once per issued pair (also when a rotation issues one).
+type TokenIssued struct {
+	UserType       string
+	UserID         string
+	AccessTokenID  string
+	RefreshTokenID string
+	SessionID      string
+}
+
+// TokenRefreshed is dispatched when a refresh token is exchanged for a new pair.
+type TokenRefreshed struct {
+	UserType               string
+	UserID                 string
+	PreviousRefreshTokenID string
+	RefreshTokenID         string
+	AccessTokenID          string
+	SessionID              string
+}
+
+// TokenRevoked is dispatched when one access token (and its refresh tokens) is revoked.
+type TokenRevoked struct {
+	AccessTokenID string
+}
+
+// RefreshTokenReuseDetected is dispatched when a revoked refresh token is
+// presented with its correct secret (a stolen or replayed token). A replay with a
+// wrong secret dispatches nothing.
+type RefreshTokenReuseDetected struct {
+	RefreshTokenID string
+	SessionID      string
+	UserType       string
+	UserID         string
+}
+
+// AllUserTokensRevoked is dispatched when every session of a subject is revoked.
+type AllUserTokensRevoked struct {
+	UserType string
+	UserID   string
+}
+
+// SessionRevoked is dispatched when a session is revoked.
+type SessionRevoked struct {
+	SessionID string
+}

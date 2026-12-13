@@ -1,0 +1,110 @@
+package testapp
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"go.laravel.com"
+	"go.laravel.com/db"
+	"go.laravel.com/db/mysql"
+	"go.laravel.com/db/postgres"
+	"go.laravel.com/db/sqlite"
+	"go.laravel.com/eventtest"
+	"go.laravel.com/laraveltest"
+
+	spjwt "github.com/sopheak/sp-jwt-go"
+	"github.com/sopheak/sp-jwt-go/token"
+)
+
+// Kind names a database engine the store tests run against.
+type Kind string
+
+// The engines. PostgreSQL and MySQL are gated by SP_JWT_TEST_PG_URL and
+// SP_JWT_TEST_MYSQL_URL (the databases must be empty test databases: the sp_jwt
+// tables are dropped).
+const (
+	SQLite   Kind = "sqlite"
+	Postgres Kind = "postgres"
+	MySQL    Kind = "mysql"
+)
+
+// Kinds is every engine; use it with t.Run and RequireKind.
+var Kinds = []Kind{SQLite, Postgres, MySQL}
+
+func (k Kind) envName() string {
+	switch k {
+	case Postgres:
+		return "SP_JWT_TEST_PG_URL"
+	case MySQL:
+		return "SP_JWT_TEST_MYSQL_URL"
+	}
+	return ""
+}
+
+// RequireKind skips the test when the engine is not configured.
+func RequireKind(t testing.TB, k Kind) {
+	t.Helper()
+	if name := k.envName(); name != "" && os.Getenv(name) == "" {
+		t.Skipf("%s is not set: %s tests not run", name, k)
+	}
+}
+
+// DBApp is an application over a real (non-rolled-back) database with the
+// package migrated, so transactions commit and concurrency is real.
+type DBApp struct {
+	*laraveltest.Client
+	Kind   Kind
+	Events *eventtest.Fake
+}
+
+// Service returns the package's token service.
+func (a *DBApp) Service(t testing.TB) *token.Service {
+	t.Helper()
+	svc, err := spjwt.From(a.Context()).Tokens()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return svc
+}
+
+// NewDB boots an app on kind (SQLite in a file under t.TempDir) without
+// RefreshDatabase, runs `migrate` and installs an event fake. env overlays
+// Env() (ES256 test keys are generated unless env sets key paths).
+func NewDB(t testing.TB, kind Kind, env map[string]string, opts ...spjwt.Option) *DBApp {
+	t.Helper()
+	RequireKind(t, kind)
+	cfg := laraveltest.Config()
+	switch kind {
+	case SQLite:
+		cfg.Database.URL = "sqlite:" + filepath.Join(t.TempDir(), "sp-jwt-test.sqlite")
+	default:
+		cfg.Database.URL = os.Getenv(kind.envName())
+	}
+	cfg.Database.MaxConnections = 40
+	all := Env()
+	if _, ok := env["SP_JWT_PRIVATE_KEY_PATH"]; !ok {
+		all = WriteKeys(t, t.TempDir(), "ES256", "test-kid")
+	}
+	for k, v := range env {
+		all[k] = v
+	}
+	client := laraveltest.New(t, laravel.Options{
+		Config:   cfg,
+		Drivers:  []db.Driver{postgres.Driver, mysql.Driver, sqlite.Driver},
+		Packages: []laravel.Package{spjwt.New(opts...)},
+	}, laraveltest.Env(all))
+	ctx := client.Context()
+	if kind != SQLite {
+		for _, stmt := range []string{
+			"DROP TABLE IF EXISTS sp_jwt_refresh_tokens", "DROP TABLE IF EXISTS sp_jwt_access_tokens",
+			"DELETE FROM migrations WHERE migration LIKE '%sp_jwt_%'",
+		} {
+			if _, err := db.Exec(ctx, stmt); err != nil && stmt[:6] != "DELETE" {
+				t.Fatal(err)
+			}
+		}
+	}
+	client.Command("migrate").AssertSuccessful()
+	return &DBApp{Client: client, Kind: kind, Events: eventtest.New(client)}
+}

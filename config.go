@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/config"
 
 	"github.com/sopheak/sp-jwt-go/envelope"
+	"github.com/sopheak/sp-jwt-go/token"
 )
 
 // Config holds the SP_JWT_* settings, read once from the environment. Secrets
@@ -33,9 +34,14 @@ type Config struct {
 	RefreshTTLDays int    // SP_JWT_REFRESH_TTL_DAYS
 	ClockSkewSecs  int    // SP_JWT_CLOCK_SKEW_SECONDS, max(0, v), no cap
 
-	RefreshHashKey   string // SP_JWT_REFRESH_HASH_KEY (secret)
-	RefreshHashKeyID string // SP_JWT_HASH_KEY_ID
-	ReuseDetection   string // SP_JWT_REUSE_DETECTION
+	RefreshHashKey        string   // SP_JWT_REFRESH_HASH_KEY (secret)
+	RefreshHashKeyID      string   // SP_JWT_HASH_KEY_ID
+	ReuseDetection        string   // SP_JWT_REUSE_DETECTION: revoke_session|revoke_user|revoke_all|none
+	LegacyHashKeys        []string // SP_JWT_LEGACY_HASH_KEYS: id=key list, still verify (Go extension)
+	CompromisedHashKeyIDs []string // SP_JWT_COMPROMISED_HASH_KEY_IDS: never verify (Go extension)
+
+	IDType              string // SP_JWT_ID_TYPE: integer|uuid (type of user_id)
+	LastUsedIntervalMin int    // SP_JWT_LAST_USED_INTERVAL_MINUTES, 0 = every request
 
 	RefreshTransport      string // SP_JWT_REFRESH_TRANSPORT: cookie|body|both
 	RefreshCookieName     string // SP_JWT_REFRESH_COOKIE_NAME
@@ -92,9 +98,14 @@ func ReadConfig(env *config.Env) Config {
 		RefreshTTLDays: env.Int("SP_JWT_REFRESH_TTL_DAYS", 60),
 		ClockSkewSecs:  skew,
 
-		RefreshHashKey:   env.String("SP_JWT_REFRESH_HASH_KEY", ""),
-		RefreshHashKeyID: env.String("SP_JWT_HASH_KEY_ID", "default"),
-		ReuseDetection:   env.String("SP_JWT_REUSE_DETECTION", "revoke_session"),
+		RefreshHashKey:        env.String("SP_JWT_REFRESH_HASH_KEY", ""),
+		RefreshHashKeyID:      env.String("SP_JWT_HASH_KEY_ID", "default"),
+		ReuseDetection:        env.String("SP_JWT_REUSE_DETECTION", "revoke_session"),
+		LegacyHashKeys:        env.List("SP_JWT_LEGACY_HASH_KEYS"),
+		CompromisedHashKeyIDs: env.List("SP_JWT_COMPROMISED_HASH_KEY_IDS"),
+
+		IDType:              strings.ToLower(env.String("SP_JWT_ID_TYPE", "integer")),
+		LastUsedIntervalMin: max(0, env.Int("SP_JWT_LAST_USED_INTERVAL_MINUTES", 0)),
 
 		RefreshTransport:      strings.ToLower(env.String("SP_JWT_REFRESH_TRANSPORT", "cookie")),
 		RefreshCookieName:     env.String("SP_JWT_REFRESH_COOKIE_NAME", "sp_refresh_token"),
@@ -157,6 +168,12 @@ func (c Config) Validate(reg *envelope.Registry, hasResolver, hasOTP bool) error
 	}
 	if hashKeyLen(c.RefreshHashKey) < 32 {
 		bad("SP_JWT_REFRESH_HASH_KEY", "must be at least 32 bytes")
+	}
+	if _, err := token.ParseReuseMode(c.ReuseDetection); err != nil {
+		bad("SP_JWT_REUSE_DETECTION", "must be revoke_session, revoke_user (alias revoke_all) or none")
+	}
+	if c.IDType != "integer" && c.IDType != "uuid" {
+		bad("SP_JWT_ID_TYPE", "must be integer or uuid")
 	}
 	switch c.RefreshTransport {
 	case "cookie", "body", "both":

@@ -1,0 +1,36 @@
+{
+    "hash_key": "php-interop-test-hash-key-0123456789abcdef",
+    "hash_key_id": "default",
+    "refresh_token": "9ee984b7-c620-4f5c-af9d-bf5e699a4e10.105242e840e97c602703b2f5de249aace41174ca09e70906ebfaddd062d55efc",
+    "access_jwt": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6InBocC1yczI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLmNvbSIsInN1YiI6IjQyIiwianRpIjoiOGFiYTcyYmMtYWIwNy00Y2QxLTk5YTUtYTk3M2YwNjBhNjY3IiwiaWF0IjoxNzY1MzM1NjAwLCJuYmYiOjE3NjUzMzU2MDAsImV4cCI6MTc2NTMzNjUwMCwic2NvcGVzIjpbInJlY29yZHM6cmVhZCJdLCJzaWQiOiJiOGZmNjIxYi02ZDFkLTRmZDQtYTBlNy1lNjBkNjE4NmM3ZmEiLCJ0ZW5hbnQiOiJhY21lIiwiYXVkIjoiaHR0cHM6Ly9hcHAuZXhhbXBsZS5jb20iLCJzdWJqZWN0Ijp7InR5cGUiOiJ1c2VyIiwiaWQiOiI0MiJ9fQ.KDa6em7-cidDmWxpk3c5SXwBOyEaUvjxMD_2n9DfOSIhpf77j8Ui-1X1ZJixuFUkwaV-K40rQqw8HhIcV4PymMLVurtHLOmBQ-G0Vs8HKqq1Kf9GW4hzhIQ8jSs8yhzyglMEpaYNNisdIqSug1vDO_lDgF-viFAm2BhRwLyLzyn5gfU7hxFKKPAXXaAEF8SRMP5xI13RkGpfsIEiVWqgyt5IFtGyHz2fZ_k0JBl1U8348-3NtwR-QLHMjKwj9PnrMqR2uQVl-tgwlljkDjh0hrtLZfYwHcqZDk26GFJZt9R3gMU7EYb9AGTKAT0M6K6sge4qj8lt-rbV0HR9IPcWEA",
+    "access": {
+        "id": "8aba72bc-ab07-4cd1-99a5-a973f060a667",
+        "user_type": "App\\Models\\User",
+        "user_id": "42",
+        "session_id": "b8ff621b-6d1d-4fd4-a0e7-e60d6186c7fa",
+        "subject_type": "user",
+        "subject_id": "42",
+        "scopes": "[\"records:read\"]",
+        "claims": "{\"tenant\":\"acme\"}",
+        "issuer": "https://api.example.com",
+        "audience": "https://app.example.com",
+        "key_id": "php-rs256",
+        "expires_at": "2025-12-10 03:15:00",
+        "created_at": "2025-12-10 03:00:00",
+        "updated_at": "2025-12-10 03:00:00"
+    },
+    "refresh": {
+        "id": "9ee984b7-c620-4f5c-af9d-bf5e699a4e10",
+        "access_token_id": "8aba72bc-ab07-4cd1-99a5-a973f060a667",
+        "user_type": "App\\Models\\User",
+        "user_id": "42",
+        "session_id": "b8ff621b-6d1d-4fd4-a0e7-e60d6186c7fa",
+        "secret_hash": "ed3adff0fff7ac45de7b7971840f18f385ed847bc26061f500b8a97ab5bbb9d6",
+        "hash_key_id": "default",
+        "scopes": "[\"records:read\"]",
+        "claims": "{\"tenant\":\"acme\"}",
+        "expires_at": "2026-02-08 03:00:00",
+        "created_at": "2025-12-10 03:00:00",
+        "updated_at": "2025-12-10 03:00:00"
+    }
+}
