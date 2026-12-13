@@ -187,7 +187,8 @@ func start(_ context.Context, o options) (*server, error) {
 	userID := dir.add(email, password)
 
 	// The keys travel through the in-process Env only: no file, no OS environment.
-	env := config.NewEnv(map[string]string{
+	// CONTRACT_SESSIONS=1 turns the session routes on (the gate sets it for the sessions suite).
+	settings := map[string]string{
 		"APP_ENV":                        "local",
 		"APP_KEY":                        "base64:" + randomBase64Key(),
 		"SP_JWT_ACTIVE_KID":              "contract-key",
@@ -202,7 +203,11 @@ func start(_ context.Context, o options) (*server, error) {
 		// The host aliases (/auth/refresh, /auth/logout) sit beside /auth/token/*, so a
 		// browser must send the refresh cookie to all of /auth.
 		"SP_JWT_REFRESH_COOKIE_PATH": "/auth",
-	})
+	}
+	if os.Getenv("CONTRACT_SESSIONS") == "1" {
+		settings["SP_JWT_SESSION_ROUTES_ENABLED"] = "true"
+	}
+	env := config.NewEnv(settings)
 	pkg := spjwt.New(spjwt.WithSubjectResolver[user](dir))
 	app, err := laravel.New(laravel.Options{
 		Env:      env,
@@ -233,15 +238,19 @@ func start(_ context.Context, o options) (*server, error) {
 			s.Close()
 			return nil, err
 		}
-		for _, line := range []string{
+		lines := []string{
 			"SP_CONTRACT_URL=" + base,
 			"SP_CONTRACT_TOKEN=" + seeded.AccessToken,
 			"SP_CONTRACT_ISSUER=" + base,
 			"SP_CONTRACT_USER_EMAIL=" + email,
 			"SP_CONTRACT_USER_PASSWORD=" + password,
-			// The gate stops reading the credentials at this line.
-			"SP_CONTRACT_END=1",
-		} {
+		}
+		if os.Getenv("CONTRACT_SESSIONS") == "1" {
+			lines = append(lines, "SP_CONTRACT_SESSIONS=1")
+		}
+		// The gate stops reading the credentials at this line.
+		lines = append(lines, "SP_CONTRACT_END=1")
+		for _, line := range lines {
 			fmt.Fprintln(o.out, line)
 		}
 	}

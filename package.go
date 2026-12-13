@@ -15,7 +15,9 @@ import (
 	"github.com/sopheak/sp-jwt-go/handlers"
 	"github.com/sopheak/sp-jwt-go/internal/args"
 	"github.com/sopheak/sp-jwt-go/migrations"
+	"github.com/sopheak/sp-jwt-go/modules/sessions"
 	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheak/sp-jwt-go/store"
 	"github.com/sopheak/sp-jwt-go/store/memory"
 	"github.com/sopheak/sp-jwt-go/token"
 )
@@ -31,10 +33,12 @@ type Package struct {
 	repoErr error
 	loaded  bool
 
-	tokens    *token.Service
-	tokensErr error
-	tokensSet bool
-	memory    *memory.Store
+	tokens       *token.Service
+	sessions     *sessions.Service
+	sessionStore store.TokenStore
+	tokensErr    error
+	tokensSet    bool
+	memory       *memory.Store
 }
 
 // New builds the package. Options apply on Register.
@@ -90,6 +94,7 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	p.cfg, p.state = cfg, st
 	p.repo, p.repoErr, p.loaded = nil, nil, false // assign, never append: Register may run twice
 	p.tokens, p.tokensErr, p.tokensSet, p.memory = nil, nil, false, nil
+	p.sessions, p.sessionStore = nil, nil
 	p.mu.Unlock()
 
 	app.Services(p)
@@ -106,6 +111,9 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	}
 	if cfg.TokenEndpointsEnabled {
 		p.mountTokenRoutes(app, cfg, st)
+	}
+	if cfg.SessionRoutesEnabled {
+		p.mountSessionRoutes(app, cfg, st)
 	}
 	return nil
 }

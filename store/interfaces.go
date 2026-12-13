@@ -83,3 +83,33 @@ type TokenStore interface {
 	// CountLive counts live rows of a subject.
 	CountLive(ctx context.Context, userType, userID string) (Counts, error)
 }
+
+// DeviceQuery asks whether a subject has signed in before from a device. Empty
+// IPAddress / UserAgent mean NULL (PHP compares them with IS NULL).
+type DeviceQuery struct {
+	UserType, UserID, DeviceID, IPAddress, UserAgent string
+}
+
+// SessionStore is what the session module needs on top of the token store.
+// Every subject lookup is exact (BINARY on MySQL/MariaDB).
+type SessionStore interface {
+	TokenStore
+	// ActiveSessions returns, for each session of the subject that has a live,
+	// unexpired refresh row, the access row its newest such refresh row was issued
+	// with (PHP activeSessionsForUser). Order is unspecified.
+	ActiveSessions(ctx context.Context, userType, userID string, now time.Time) ([]AccessRecord, error)
+	// DeviceSessions lists the sessions the subject started on deviceID (any state),
+	// by a plain read: call it before the transaction that revokes them.
+	DeviceSessions(ctx context.Context, userType, userID, deviceID string) ([]string, error)
+	// RevokeSessions locks, then revokes, the live rows of the subject's sessions
+	// and returns those that had live rows (a foreign, unknown or already revoked
+	// session is left out and nothing of it is touched). The lock on the live
+	// refresh rows is the first statement, so an in-flight rotation commits before
+	// the UPDATEs run and its successor is revoked too; call it first in the
+	// transaction (MariaDB with snapshot isolation refuses a locking read of a row
+	// changed since an earlier read of the same transaction).
+	RevokeSessions(ctx context.Context, userType, userID string, sessionIDs []string, at time.Time) ([]string, error)
+	// DeviceHistory reports whether the subject has any access row (hasAny) and
+	// whether one matches the query: by device id when set, else by IP + user agent.
+	DeviceHistory(ctx context.Context, q DeviceQuery) (hasAny, matched bool, err error)
+}

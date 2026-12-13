@@ -172,3 +172,16 @@ func TestNoSpAPIGoImport(t *testing.T) {
 		t.Fatal("sp-api-go is in the dependency graph")
 	}
 }
+
+func TestSessionAndNewDeviceSettingsAreOffByDefaultWithPHPNames(t *testing.T) {
+	c := spjwt.ReadConfig(config.NewEnv(nil))
+	if c.SessionRoutesEnabled || c.NewDeviceEvent || c.SessionRoutesPrefix != "auth/sessions" {
+		t.Fatalf("defaults: %+v", c)
+	}
+	c = spjwt.ReadConfig(config.NewEnv(map[string]string{
+		"SP_JWT_SESSION_ROUTES_ENABLED": "true", "SP_JWT_NEW_DEVICE_EVENT": "true", "SP_JWT_SESSION_ROUTES_PREFIX": "/me/sessions/",
+	}))
+	if !c.SessionRoutesEnabled || !c.NewDeviceEvent || c.SessionRoutesPrefix != "me/sessions" {
+		t.Fatalf("read: %+v", c)
+	}
+}

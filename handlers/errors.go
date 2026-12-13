@@ -71,6 +71,10 @@ func (e Errors) Render(r *web.Request, err error) *web.Response {
 var rank = map[string]int{
 	"success": 0, "error_code": 1, "message": 2, "errors": 3, "data": 4,
 	"access_token": 10, "refresh_token": 11, "token_type": 12, "expires_in": 13,
+	// sessions: the entry keys of GET /auth/sessions, then the revoke flag
+	"sessions": 20, "revoked": 21,
+	"id": 30, "current": 31, "device_id": 32, "device_name": 33, "ip_address": 34, "user_agent": 35,
+	"last_used_at": 36, "created_at": 37,
 }
 
 func jsonResponse(status int, v any) *web.Response {
@@ -138,4 +142,10 @@ func write(b *bytes.Buffer, v any, top bool) {
 		}
 		b.Write(raw)
 	}
+}
+
+// NotFound is the 404 of a session or device the caller does not own, or that
+// does not exist: the two are never told apart.
+func (e Errors) NotFound() *web.Response {
+	return e.body(http.StatusNotFound, "Not found.", nil)
 }

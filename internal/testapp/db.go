@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/laraveltest"
 
 	spjwt "github.com/sopheak/sp-jwt-go"
+	"github.com/sopheak/sp-jwt-go/modules/sessions"
 	"github.com/sopheak/sp-jwt-go/token"
 )
 
@@ -62,6 +63,16 @@ type DBApp struct {
 func (a *DBApp) Service(t testing.TB) *token.Service {
 	t.Helper()
 	svc, err := spjwt.From(a.Context()).Tokens()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return svc
+}
+
+// Sessions returns the package's session service.
+func (a *DBApp) Sessions(t testing.TB) *sessions.Service {
+	t.Helper()
+	svc, err := spjwt.From(a.Context()).Sessions()
 	if err != nil {
 		t.Fatal(err)
 	}

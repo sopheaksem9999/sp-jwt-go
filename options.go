@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/web"
 
 	"github.com/sopheak/sp-jwt-go/envelope"
 )
@@ -20,6 +21,10 @@ type settings struct {
 	envelope   *envelope.Registry
 	envErr     error
 	otp        OTPSender
+
+	// sessionMiddleware runs after the guard on the session routes (PHP
+	// session_routes.middleware, e.g. a throttle).
+	sessionMiddleware []web.Middleware
 
 	sessions, mfa, devices, oauth bool
 }
@@ -65,6 +70,12 @@ func WithOTPSender(o OTPSender) Option { return func(s *settings) { s.otp = o } 
 
 // WithSessions enables the session module (stub).
 func WithSessions() Option { return func(s *settings) { s.sessions = true } }
+
+// WithSessionMiddleware adds middleware to the session routes, after the
+// guard (PHP session_routes.middleware), for example a rate limit. Calls add up.
+func WithSessionMiddleware(m ...web.Middleware) Option {
+	return func(s *settings) { s.sessionMiddleware = append(s.sessionMiddleware, m...) }
+}
 
 // WithMFA enables the MFA module (stub).
 func WithMFA() Option { return func(s *settings) { s.mfa = true } }

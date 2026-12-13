@@ -46,3 +46,18 @@ type AllUserTokensRevoked struct {
 type SessionRevoked struct {
 	SessionID string
 }
+
+// NewDeviceLogin is dispatched on a login (never a refresh) from a device, or
+// without a device id from an IP address and user agent, that none of the
+// subject's earlier sessions used. It is not dispatched for a subject's first
+// ever sign-in. It is off unless SP_JWT_NEW_DEVICE_EVENT=true.
+type NewDeviceLogin struct {
+	UserType      string
+	UserID        string
+	AccessTokenID string
+	SessionID     string
+	DeviceID      string
+	DeviceName    string
+	IPAddress     string
+	UserAgent     string
+}

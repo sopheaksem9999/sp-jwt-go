@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Phase 1 contract gate: runs the unmodified JS and Dart client suites against the sp-jwt-go
+# Contract gate: runs the unmodified JS and Dart client suites against the sp-jwt-go
 # contract harness (internal/testapp/contract).
 #
-#   scripts/contract_gate.sh [--dry-run]
+#   scripts/contract_gate.sh [--dry-run] [step ...]      steps: auth verify sessions dart (default: all)
 #
 # Steps:
-#   js auth    pnpm vitest run test/core/auth.contract.test.ts          (live against the harness)
-#   js verify  pnpm vitest run test/verify/verify.contract.test.ts      (live against the harness)
-#   dart       dart analyze && dart test   (offline: the Dart suites never read SP_CONTRACT_*)
+#   js auth      pnpm vitest run test/core/auth.contract.test.ts        (live against the harness)
+#   js verify    pnpm vitest run test/verify/verify.contract.test.ts    (live against the harness)
+#   js sessions  pnpm vitest run test/sessions                          (live; the harness mounts /auth/sessions)
+#   dart         dart analyze && dart test   (offline: the Dart suites never read SP_CONTRACT_*)
 #
 # The harness binds 127.0.0.1 on a free port and is killed on exit. Its throwaway credentials
 # reach this script over a pipe into its environment only: nothing is written to disk or
@@ -22,23 +23,32 @@ JS="$CLIENTS/sp-jwt-auth-js"
 DART="$CLIENTS/sp-jwt-auth-dart"
 
 dry=0
+want=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry=1 ;;
+    auth|verify|sessions|dart) want+=("$1") ;;
     *) echo "contract_gate: unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
 done
+wanted() {
+  [ "${#want[@]}" = 0 ] && return 0
+  local w
+  for w in "${want[@]}"; do [ "$w" = "$1" ] && return 0; done
+  return 1
+}
 
-UNSET="-u SP_CONTRACT_URL -u SP_CONTRACT_TOKEN -u SP_CONTRACT_ISSUER -u SP_CONTRACT_USER_EMAIL -u SP_CONTRACT_USER_PASSWORD"
+UNSET="-u SP_CONTRACT_URL -u SP_CONTRACT_TOKEN -u SP_CONTRACT_ISSUER -u SP_CONTRACT_USER_EMAIL -u SP_CONTRACT_USER_PASSWORD -u SP_CONTRACT_SESSIONS -u SP_CONTRACT_EMAIL -u SP_CONTRACT_PASSWORD"
 steps=()
 add() { steps+=("$1|$2"); }
-add "js auth"   "(cd '$JS' && pnpm vitest run test/core/auth.contract.test.ts)"
-add "js verify" "(cd '$JS' && pnpm vitest run test/verify/verify.contract.test.ts)"
-add "dart"      "(cd '$DART' && env $UNSET dart analyze && env $UNSET dart test)"
+wanted auth     && add "js auth"     "(cd '$JS' && pnpm vitest run test/core/auth.contract.test.ts)"
+wanted verify   && add "js verify"   "(cd '$JS' && pnpm vitest run test/verify/verify.contract.test.ts)"
+wanted sessions && add "js sessions" "(cd '$JS' && pnpm vitest run test/sessions)"
+wanted dart     && add "dart"        "(cd '$DART' && env $UNSET dart analyze && env $UNSET dart test)"
 
 if [ "$dry" = 1 ]; then
-  echo "go build -o <tmp>/contract ./internal/testapp/contract && <tmp>/contract --port <free> --print-env"
+  echo "go build -o <tmp>/contract ./internal/testapp/contract && CONTRACT_SESSIONS=1 <tmp>/contract --port <free> --print-env"
   for entry in "${steps[@]}"; do echo "${entry#*|}"; done
   exit 0
 fi
@@ -56,6 +66,8 @@ trap 'kill "${SERVER_PID:-0}" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 cd "$ROOT"
 go build -o "$WORK/contract" ./internal/testapp/contract
 
+# CONTRACT_SESSIONS=1 makes the harness mount /auth/sessions and print SP_CONTRACT_SESSIONS=1.
+export CONTRACT_SESSIONS=1
 # The credentials travel over a pipe straight into this shell's environment (never a file).
 mkfifo "$WORK/env"
 "$WORK/contract" --port "$PORT" --print-env >"$WORK/env" 2>"$WORK/err" &
@@ -66,6 +78,8 @@ while IFS= read -r -u 3 line; do
   [ "${line%%=*}" = "SP_CONTRACT_END" ] && break
 done
 exec 3<&-
+# The JS sessions suite reads the seeded user as SP_CONTRACT_EMAIL / SP_CONTRACT_PASSWORD.
+export SP_CONTRACT_EMAIL="${SP_CONTRACT_USER_EMAIL:-}" SP_CONTRACT_PASSWORD="${SP_CONTRACT_USER_PASSWORD:-}"
 # The server's stderr holds only its own log lines (the credentials go to the pipe above).
 server_log() { tail -n 20 "$WORK/err" 2>/dev/null | grep -Ev 'SP_CONTRACT_|eyJ' >&2 || true; }
 kill -0 "$SERVER_PID" 2>/dev/null || { echo "contract_gate: server exited early" >&2; server_log; exit 1; }
@@ -95,7 +109,7 @@ for entry in "${steps[@]}"; do
   names+=("$name"); results+=("$result")
 done
 echo
-echo "contract gate (phase 1)"
+echo "contract gate"
 printf '%-12s %s\n' "step" "result"
 for i in "${!names[@]}"; do printf '%-12s %s\n' "${names[$i]}" "${results[$i]}"; done
 [ "$status" = 0 ] || server_log

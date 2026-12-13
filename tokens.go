@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sopheak/sp-jwt-go/modules/sessions"
 	"github.com/sopheak/sp-jwt-go/store"
 	"github.com/sopheak/sp-jwt-go/store/memory"
 	sqlstore "github.com/sopheak/sp-jwt-go/store/sql"
@@ -51,11 +52,45 @@ func (p *Package) buildTokens() (*token.Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return token.NewService(token.Options{
+	opts := token.Options{
 		Store: st, Keys: p.repo, Hasher: hasher, Issuer: cfg.Issuer, Audience: cfg.Audience,
 		AccessTTL: time.Duration(cfg.AccessTTLMin) * time.Minute, RefreshTTL: time.Duration(cfg.RefreshTTLDays) * 24 * time.Hour,
 		ClockSkewSeconds: cfg.ClockSkewSecs, Reuse: reuse, LastUsedInterval: time.Duration(cfg.LastUsedIntervalMin) * time.Minute,
-	})
+	}
+	if cfg.NewDeviceEvent {
+		ss, ok := st.(store.SessionStore)
+		if !ok {
+			return nil, errors.New("sp-jwt: SP_JWT_NEW_DEVICE_EVENT needs a store with session history")
+		}
+		opts.NewDevice = sessions.NewDeviceCheck(ss)
+	}
+	svc, err := token.NewService(opts)
+	if err != nil {
+		return nil, err
+	}
+	p.sessionStore = st
+	return svc, nil
+}
+
+// Sessions returns the session service, built with the token service. It
+// serves the session routes and is available to hosts that list or revoke
+// sessions themselves.
+func (p *Package) Sessions() (*sessions.Service, error) {
+	svc, err := p.Tokens()
+	if err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.sessions != nil {
+		return p.sessions, nil
+	}
+	ss, ok := p.sessionStore.(store.SessionStore)
+	if !ok {
+		return nil, errors.New("sp-jwt: the store does not support sessions")
+	}
+	p.sessions, err = sessions.New(sessions.Options{Store: ss, Tokens: svc})
+	return p.sessions, err
 }
 
 // buildHasher builds the HMAC hasher from the hash-key settings.

@@ -123,3 +123,43 @@ func TestServerServesTheHostRoutesAndPrintsTheEnvLines(t *testing.T) {
 	}
 	jw.Body.Close()
 }
+
+func TestSessionsAreOffUnlessAskedAndThenListTheLoginSession(t *testing.T) {
+	for _, on := range []bool{false, true} {
+		t.Setenv("APP_ENV", "testing")
+		if on {
+			t.Setenv("CONTRACT_SESSIONS", "1")
+		} else {
+			t.Setenv("CONTRACT_SESSIONS", "")
+		}
+		var env bytes.Buffer
+		srv, err := start(context.Background(), options{bind: "127.0.0.1", port: 0, printEnv: true, out: &env})
+		if err != nil {
+			t.Fatal(err)
+		}
+		vars := map[string]string{}
+		sc := bufio.NewScanner(&env)
+		for sc.Scan() {
+			k, v, _ := strings.Cut(sc.Text(), "=")
+			vars[k] = v
+		}
+		if (vars["SP_CONTRACT_SESSIONS"] == "1") != on {
+			t.Fatalf("SP_CONTRACT_SESSIONS printed=%q with sessions %v", vars["SP_CONTRACT_SESSIONS"], on)
+		}
+		req, _ := http.NewRequest(http.MethodGet, vars["SP_CONTRACT_URL"]+"/auth/sessions", nil)
+		req.Header.Set("Authorization", "Bearer "+vars["SP_CONTRACT_TOKEN"])
+		res, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if on && (res.StatusCode != 200 || !strings.Contains(string(raw), `"current":true`)) {
+			t.Fatalf("sessions on: %d %s", res.StatusCode, raw)
+		}
+		if !on && res.StatusCode != 404 {
+			t.Fatalf("sessions off: %d", res.StatusCode)
+		}
+		srv.Close()
+	}
+}

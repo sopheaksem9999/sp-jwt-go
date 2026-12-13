@@ -68,6 +68,10 @@ type Config struct {
 	FFOTPTestMode         bool   // SP_JWT_FFOTP_TEST_MODE
 	FFOTPResponseEnvelope string // SP_JWT_FFOTP_RESPONSE_ENVELOPE
 
+	NewDeviceEvent       bool   // SP_JWT_NEW_DEVICE_EVENT
+	SessionRoutesEnabled bool   // SP_JWT_SESSION_ROUTES_ENABLED
+	SessionRoutesPrefix  string // SP_JWT_SESSION_ROUTES_PREFIX
+
 	Store         string // SP_JWT_STORE: database|memory
 	SchedulePrune bool   // SP_JWT_SCHEDULE_PRUNE (Go extension, default false)
 }
@@ -131,6 +135,10 @@ func ReadConfig(env *config.Env) Config {
 		FFOTPEnabled:          env.Bool("SP_JWT_FFOTP_ENABLED", false),
 		FFOTPTestMode:         env.Bool("SP_JWT_FFOTP_TEST_MODE", false),
 		FFOTPResponseEnvelope: envelope.Normalize(env.String("SP_JWT_FFOTP_RESPONSE_ENVELOPE", "raw")),
+
+		NewDeviceEvent:       env.Bool("SP_JWT_NEW_DEVICE_EVENT", false),
+		SessionRoutesEnabled: env.Bool("SP_JWT_SESSION_ROUTES_ENABLED", false),
+		SessionRoutesPrefix:  strings.Trim(env.String("SP_JWT_SESSION_ROUTES_PREFIX", "auth/sessions"), "/"),
 
 		Store:         strings.ToLower(env.String("SP_JWT_STORE", "database")),
 		SchedulePrune: env.Bool("SP_JWT_SCHEDULE_PRUNE", false),
@@ -202,6 +210,9 @@ func (c Config) Validate(reg *envelope.Registry, hasResolver, hasOTP bool) error
 	}
 	if (c.OTPEnabled || c.FFOTPEnabled) && !hasOTP {
 		bad("SP_JWT_OTP_ENABLED", "or SP_JWT_FFOTP_ENABLED needs an OTPSender (spjwt.WithOTPSender)")
+	}
+	if c.SessionRoutesEnabled && c.SessionRoutesPrefix == "" {
+		bad("SP_JWT_SESSION_ROUTES_PREFIX", "must not be empty")
 	}
 	if c.TOTPEnabled && c.TOTPEncryptionKey == "" {
 		bad("SP_JWT_TOTP_ENCRYPTION_KEY", "is required when SP_JWT_TOTP_ENABLED is true")

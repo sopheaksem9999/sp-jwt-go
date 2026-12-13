@@ -61,6 +61,16 @@ type Options struct {
 	// CheckUser, when set, runs on every rotation (a deleted or blocked subject
 	// must not keep refreshing); returning an error refuses the rotation.
 	CheckUser func(ctx context.Context, userType, userID string) error
+	// NewDevice, when set, runs for every new login (an Issue without a session id),
+	// before the new rows are written, and reports whether the subject signs in from
+	// a device it never used (SP_JWT_NEW_DEVICE_EVENT). A true answer dispatches
+	// events.NewDeviceLogin after TokenIssued.
+	NewDevice func(ctx context.Context, q DeviceLookup) (bool, error)
+}
+
+// DeviceLookup is what NewDevice sees: the stored (truncated) values of the login.
+type DeviceLookup struct {
+	UserType, UserID, DeviceID, IPAddress, UserAgent string
 }
 
 // Service is the token service. It is safe for concurrent use.
@@ -144,8 +154,19 @@ func (s *Service) Issue(ctx context.Context, r IssueRequest) (*TokenPair, error)
 func (s *Service) mint(ctx context.Context, r IssueRequest, now time.Time) (*TokenPair, error) {
 	accessID, refreshID := NewUUID(), NewUUID()
 	sessionID := r.SessionID
-	if sessionID == "" {
+	isNewLogin := sessionID == ""
+	if isNewLogin {
 		sessionID = NewUUID()
+	}
+	ip, ua := truncate(r.IPAddress, 45), truncate(r.UserAgent, 1000)
+	unknownDevice := false
+	if isNewLogin && s.o.NewDevice != nil {
+		var err error
+		if unknownDevice, err = s.o.NewDevice(ctx, DeviceLookup{
+			UserType: r.UserType, UserID: r.UserID, DeviceID: r.DeviceID, IPAddress: ip, UserAgent: ua,
+		}); err != nil {
+			return nil, err
+		}
 	}
 	audience := r.Audience
 	if audience == "" {
@@ -183,7 +204,7 @@ func (s *Service) mint(ctx context.Context, r IssueRequest, now time.Time) (*Tok
 		ID: accessID, UserType: r.UserType, UserID: r.UserID, SessionID: sessionID,
 		DeviceID: r.DeviceID, DeviceName: r.DeviceName, SubjectType: r.SubjectType, SubjectID: r.SubjectID,
 		Scopes: scopes, Claims: r.Claims, Issuer: s.o.Issuer, Audience: audience, KeyID: key.KID,
-		IPAddress: truncate(r.IPAddress, 45), UserAgent: truncate(r.UserAgent, 1000),
+		IPAddress: ip, UserAgent: ua,
 		ExpiresAt: accessExp, CreatedAt: now,
 	}); err != nil {
 		return nil, err
@@ -199,6 +220,14 @@ func (s *Service) mint(ctx context.Context, r IssueRequest, now time.Time) (*Tok
 		UserType: r.UserType, UserID: r.UserID, AccessTokenID: accessID, RefreshTokenID: refreshID, SessionID: sessionID,
 	}); err != nil {
 		return nil, err
+	}
+	if unknownDevice {
+		if err := s.o.Dispatch(ctx, events.NewDeviceLogin{
+			UserType: r.UserType, UserID: r.UserID, AccessTokenID: accessID, SessionID: sessionID,
+			DeviceID: r.DeviceID, DeviceName: r.DeviceName, IPAddress: ip, UserAgent: ua,
+		}); err != nil {
+			return nil, err
+		}
 	}
 	return &TokenPair{
 		AccessToken: jwt, RefreshToken: FormatRefresh(refreshID, secret),

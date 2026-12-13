@@ -11,6 +11,7 @@ import (
 	"github.com/sopheak/sp-jwt-go/cookie"
 	"github.com/sopheak/sp-jwt-go/guards"
 	"github.com/sopheak/sp-jwt-go/handlers"
+	"github.com/sopheak/sp-jwt-go/modules/sessions"
 )
 
 // refreshCookiePath is SP_JWT_REFRESH_COOKIE_PATH, else /{route_prefix}/token.
@@ -68,4 +69,33 @@ func (p *Package) TokenEndpoints() *handlers.Endpoints {
 	cfg, st := p.cfg, p.state
 	p.mu.Unlock()
 	return p.endpoints(cfg, st)
+}
+
+// mountSessionRoutes registers the session routes on app.Bare, behind a guard
+// that refuses device tokens and then the host's WithSessionMiddleware. The
+// fixed devices/{deviceId} route is registered before {sessionId}; the router
+// also ranks a fixed segment above a wildcard, and a startup test pins it.
+func (p *Package) mountSessionRoutes(app *laravel.Registrar, cfg Config, st settings) {
+	ep := &handlers.Sessions{
+		Service: p.Sessions,
+		Subject: func(r *web.Request) (sessions.Subject, bool) {
+			u := r.User[guards.Subject]()
+			if u == nil {
+				return sessions.Subject{}, false
+			}
+			return sessions.Subject{UserType: u.UserType, UserID: u.UserID, SessionID: u.SessionID}, true
+		},
+		Mode: cfg.TokenEndpointsEnvelope, Registry: st.envelope,
+	}
+	prefix := "/" + cfg.SessionRoutesPrefix
+	app.Bare(func(route *routing.Router, _ *config.Config) {
+		r := route.JSON().Middleware(handlers.NoStore(), guards.AuthenticateSubject(p.Tokens, st.userExists))
+		if len(st.sessionMiddleware) > 0 {
+			r = r.Middleware(st.sessionMiddleware...)
+		}
+		r.Get(prefix, ep.List())
+		r.Delete(prefix, ep.RevokeOthers())
+		r.Delete(prefix+"/devices/{deviceId}", ep.RevokeDevice())
+		r.Delete(prefix+"/{sessionId}", ep.Revoke())
+	})
 }
