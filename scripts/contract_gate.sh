@@ -2,7 +2,7 @@
 # Contract gate: runs the unmodified JS and Dart client suites against the sp-jwt-go
 # contract harness (internal/testapp/contract).
 #
-#   scripts/contract_gate.sh [--dry-run] [step ...]      steps: auth verify sessions mfa otp account oauth dart (default: all)
+#   scripts/contract_gate.sh [--dry-run] [step ...]      steps: auth verify sessions mfa otp account oauth dart, or `all` (default: all)
 #
 # Steps:
 #   js auth      pnpm vitest run test/core/auth.contract.test.ts        (live against the harness)
@@ -37,16 +37,19 @@ JS="$CLIENTS/sp-jwt-auth-js"
 DART="$CLIENTS/sp-jwt-auth-dart"
 
 dry=0
+all=0
 want=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) dry=1 ;;
+    all) all=1 ;;
     auth|verify|sessions|mfa|otp|account|oauth|dart) want+=("$1") ;;
     *) echo "contract_gate: unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
 done
 wanted() {
+  [ "$all" = 1 ] && return 0
   [ "${#want[@]}" = 0 ] && return 0
   local w
   for w in "${want[@]}"; do [ "$w" = "$1" ] && return 0; done

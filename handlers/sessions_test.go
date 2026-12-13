@@ -150,7 +150,12 @@ func TestDeleteOneSessionAndEveryNotFoundCase(t *testing.T) {
 		t.Fatalf("body %q", res.Body)
 	}
 	h.WithToken(other.AccessToken).GetJSON("/auth/sessions").AssertStatus(401)
-	notFound(t, c.DeleteJSON("/auth/sessions/"+other.SessionID)) // already revoked
+	// PHP answers 200 again for an already revoked session of the caller (it only checks that the
+	// access row exists), so a retried DELETE stays idempotent for the clients.
+	again := c.DeleteJSON("/auth/sessions/" + other.SessionID).AssertOK()
+	if again.Body != `{"revoked":true}` {
+		t.Fatalf("body %q", again.Body)
+	}
 
 	// a caller may sign out its own session; then its token is dead
 	c.DeleteJSON("/auth/sessions/" + mine.SessionID).AssertOK()
@@ -181,7 +186,11 @@ func TestDeleteDeviceRoutesBeatTheSessionIdRoute(t *testing.T) {
 	}
 	h.WithToken(keep.AccessToken).GetJSON("/auth/sessions").AssertOK()
 	h.WithToken(foreign.AccessToken).GetJSON("/auth/sessions").AssertOK()
-	notFound(t, c.DeleteJSON("/auth/sessions/devices/d-a")) // already revoked
+	// PHP: a device that has any session of the caller answers 200 again once they are revoked.
+	again := c.DeleteJSON("/auth/sessions/devices/d-a").AssertOK()
+	if again.Body != `{"revoked":true}` {
+		t.Fatalf("body %q", again.Body)
+	}
 }
 
 func TestDeviceTokensAreRefusedOnAllFourRoutes(t *testing.T) {

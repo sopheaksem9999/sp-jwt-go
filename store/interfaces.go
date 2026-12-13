@@ -109,7 +109,30 @@ type SessionStore interface {
 	// transaction (MariaDB with snapshot isolation refuses a locking read of a row
 	// changed since an earlier read of the same transaction).
 	RevokeSessions(ctx context.Context, userType, userID string, sessionIDs []string, at time.Time) ([]string, error)
+	// OwnsSession reports whether the subject has an access row of the session in any state
+	// (revoked or expired too): PHP answers a repeated revoke of its own session with success.
+	OwnsSession(ctx context.Context, userType, userID, sessionID string) (bool, error)
 	// DeviceHistory reports whether the subject has any access row (hasAny) and
 	// whether one matches the query: by device id when set, else by IP + user agent.
 	DeviceHistory(ctx context.Context, q DeviceQuery) (hasAny, matched bool, err error)
+}
+
+// TokenKind names the token table a prune works on.
+type TokenKind int
+
+// The two token tables. A prune handles TokenRefresh first, then TokenAccess.
+const (
+	TokenRefresh TokenKind = iota
+	TokenAccess
+)
+
+// TokenPruneStore is what sp-jwt:prune needs (PHP PruneCommand). A row is stale when it
+// expired before expiredCutoff, or was revoked before revokedCutoff. An access row with a
+// live refresh row (not revoked, expiring after now) is never stale: deleting it would
+// cascade-delete that refresh row.
+type TokenPruneStore interface {
+	// StaleTokens counts the stale rows of kind (a dry run).
+	StaleTokens(ctx context.Context, kind TokenKind, expiredCutoff, revokedCutoff, now time.Time) (int, error)
+	// PruneTokens deletes up to limit stale rows of kind and returns how many went.
+	PruneTokens(ctx context.Context, kind TokenKind, expiredCutoff, revokedCutoff, now time.Time, limit int) (int, error)
 }

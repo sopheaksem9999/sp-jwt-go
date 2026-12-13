@@ -125,10 +125,12 @@ func (c Config) validateAccount(st settings) error {
 		if c.APIKeyDefaultTTLDays < 0 {
 			bad("SP_JWT_API_KEY_DEFAULT_TTL_DAYS", "must not be negative")
 		}
-		// No default, no cap and no opt-in: a key could never get an expiry.
-		if !c.APIKeyAllowNeverExpires && c.APIKeyDefaultTTLDays <= 0 && c.APIKeyMaxTTLDays <= 0 {
-			bad("SP_JWT_API_KEY_ALLOW_NEVER_EXPIRES", "is off, so SP_JWT_API_KEY_MAX_TTL_DAYS or SP_JWT_API_KEY_DEFAULT_TTL_DAYS must be set (keys never expire otherwise)")
-		}
+		// No default, no cap and no opt-in is not a startup error (a PHP host that set
+		// SP_JWT_API_KEY_MAX_TTL_DAYS=0 must still start): creating a key is refused and
+		// sp-jwt:validate warns (see validateReport).
+	}
+	if (st.external || c.ExternalEnabled) && c.ExternalStoreTokens && c.ExternalEncryptTokens && !c.AppKeySet {
+		bad("SP_JWT_EXTERNAL_ENCRYPT_PROVIDER_TOKENS", "is on and provider tokens are stored, so APP_KEY (and APP_CIPHER, as in PHP) must be set; or set SP_JWT_EXTERNAL_STORE_PROVIDER_TOKENS=false")
 	}
 	return errors.Join(errs...)
 }

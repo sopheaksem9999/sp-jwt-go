@@ -33,7 +33,7 @@ type settings struct {
 	attestation devices.AttestationVerifier
 
 	sessions, mfa, devices, oauth bool
-	account, apiKeys              bool
+	account, apiKeys, external    bool
 
 	verifySender account.EmailVerificationSender
 	resetSender  account.PasswordResetSender
@@ -135,3 +135,7 @@ func WithPasswordResetSender(sender account.PasswordResetSender) Option {
 // WithAPIKeys enables the API key module (SP_JWT_API_KEYS_ENABLED=true does too):
 // Package.APIKeys() returns the service and AuthenticateApiKey guards routes.
 func WithAPIKeys() Option { return func(s *settings) { s.apiKeys = true } }
+
+// WithExternalIdentities enables the external identities module (SP_JWT_EXTERNAL_IDENTITIES_ENABLED=true
+// does too): Package.ExternalIdentities() returns the store.
+func WithExternalIdentities() Option { return func(s *settings) { s.external = true } }

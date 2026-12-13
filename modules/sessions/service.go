@@ -120,22 +120,37 @@ func (s *Service) RevokeOthers(ctx context.Context, who Subject) error {
 	return s.o.Tokens.RevokeAllForSubject(ctx, who.UserType, who.UserID, who.SessionID)
 }
 
-// Revoke revokes one session of the subject. It reports false, touching nothing,
-// for a session that is unknown, malformed, someone else's or already revoked.
+// Revoke revokes one session of the subject. It reports false, touching nothing, for a session
+// that is unknown, malformed or someone else's. A session of the subject that is already revoked
+// reports true again, as PHP does (its ownSession finds the access row in any state), without
+// revoking or dispatching anything a second time.
 func (s *Service) Revoke(ctx context.Context, who Subject, sessionID string) (bool, error) {
-	return s.revoke(ctx, who, []string{sessionID})
+	found, err := s.revoke(ctx, who, []string{sessionID})
+	if err != nil || found {
+		return found, err
+	}
+	return s.o.Store.OwnsSession(ctx, who.UserType, who.UserID, sessionID)
 }
 
 // RevokeDevice revokes every live session the subject started on deviceID, the
-// caller's own included when it is on that device. It reports false for a device
-// that is unknown, someone else's or has nothing left to revoke.
+// caller's own included when it is on that device. It reports false for a device that is
+// unknown or someone else's; a device whose sessions are all revoked already reports true
+// (PHP answers 404 only when no access row exists for the device).
 func (s *Service) RevokeDevice(ctx context.Context, who Subject, deviceID string) (bool, error) {
+	exists, _, err := s.RevokeDeviceSessions(ctx, who, deviceID)
+	return exists, err
+}
+
+// RevokeDeviceSessions is RevokeDevice that also reports whether any live session was revoked
+// (false when they were all revoked before): the sign-out of a device link needs that.
+func (s *Service) RevokeDeviceSessions(ctx context.Context, who Subject, deviceID string) (exists, revoked bool, err error) {
 	// A plain read before the transaction: the revoke below must open with its lock.
 	ids, err := s.o.Store.DeviceSessions(ctx, who.UserType, who.UserID, deviceID)
 	if err != nil || len(ids) == 0 {
-		return false, err
+		return false, false, err
 	}
-	return s.revoke(ctx, who, ids)
+	revoked, err = s.revoke(ctx, who, ids)
+	return true, revoked, err
 }
 
 func (s *Service) revoke(ctx context.Context, who Subject, ids []string) (bool, error) {

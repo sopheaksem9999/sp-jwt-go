@@ -96,6 +96,16 @@ func (s *Store) DeviceSessions(ctx context.Context, userType, userID, deviceID s
 	return whereDevice(d, s.whereSubject(d, db.Table(accessTable), userType, userID), deviceID).Distinct().Pluck[string](ctx, "session_id")
 }
 
+// OwnsSession implements store.SessionStore.
+func (s *Store) OwnsSession(ctx context.Context, userType, userID, sessionID string) (bool, error) {
+	if !isUUID(sessionID) {
+		return false, nil
+	}
+	d := dialect(ctx)
+	n, err := sessionIn(d, s.whereSubject(d, db.Table(accessTable), userType, userID), []string{sessionID}).Count(ctx)
+	return n > 0, err
+}
+
 // RevokeSessions implements store.SessionStore.
 func (s *Store) RevokeSessions(ctx context.Context, userType, userID string, sessionIDs []string, at time.Time) ([]string, error) {
 	ids := make([]string, 0, len(sessionIDs))

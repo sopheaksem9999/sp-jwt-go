@@ -139,8 +139,14 @@ type Config struct {
 	OAuthDeviceURI        string // SP_JWT_OAUTH_DEVICE_VERIFICATION_URI, default {issuer}/device
 	OAuthDeviceMaxCodes   int    // SP_JWT_OAUTH_DEVICE_MAX_USER_CODE_ATTEMPTS, default 5
 
+	ExternalEnabled       bool // SP_JWT_EXTERNAL_IDENTITIES_ENABLED (spjwt.WithExternalIdentities also enables the module)
+	ExternalStoreTokens   bool // SP_JWT_EXTERNAL_STORE_PROVIDER_TOKENS, default false
+	ExternalEncryptTokens bool // SP_JWT_EXTERNAL_ENCRYPT_PROVIDER_TOKENS, default true
+	AppKeySet             bool // whether APP_KEY is set (the value is never kept here)
+
 	Store         string // SP_JWT_STORE: database|memory
 	SchedulePrune bool   // SP_JWT_SCHEDULE_PRUNE (Go extension, default false)
+	CacheStore    string // CACHE_STORE (framework setting, default memory): read to warn that the schedule needs a shared store
 }
 
 // ReadConfig reads the settings from env. It does not validate; see Validate.
@@ -274,8 +280,14 @@ func ReadConfig(env *config.Env) Config {
 		OAuthDeviceURI:        env.String("SP_JWT_OAUTH_DEVICE_VERIFICATION_URI", ""),
 		OAuthDeviceMaxCodes:   env.Int("SP_JWT_OAUTH_DEVICE_MAX_USER_CODE_ATTEMPTS", 5),
 
+		ExternalEnabled:       env.Bool("SP_JWT_EXTERNAL_IDENTITIES_ENABLED", false),
+		ExternalStoreTokens:   env.Bool("SP_JWT_EXTERNAL_STORE_PROVIDER_TOKENS", false),
+		ExternalEncryptTokens: env.Bool("SP_JWT_EXTERNAL_ENCRYPT_PROVIDER_TOKENS", true),
+		AppKeySet:             env.String("APP_KEY", "") != "",
+
 		Store:         strings.ToLower(env.String("SP_JWT_STORE", "database")),
 		SchedulePrune: env.Bool("SP_JWT_SCHEDULE_PRUNE", false),
+		CacheStore:    strings.ToLower(env.String("CACHE_STORE", "memory")),
 	}
 }
 

@@ -27,6 +27,7 @@ type Store struct {
 	k       *apikeyState
 	d       *deviceState
 	o       *oauthState
+	e       map[externalKey]store.ExternalIdentityRecord
 	idType  string // SP_JWT_ID_TYPE: the form of device row keys
 }
 

@@ -481,7 +481,7 @@ func (s *Service) RevokeForUser(ctx context.Context, userType, userID, publicID 
 	if err != nil || rec == nil {
 		return false, err
 	}
-	signedOut, err := s.o.Sessions.RevokeDevice(ctx, sessions.Subject{UserType: userType, UserID: userID}, publicID)
+	_, signedOut, err := s.o.Sessions.RevokeDeviceSessions(ctx, sessions.Subject{UserType: userType, UserID: userID}, publicID)
 	if err != nil {
 		return false, err
 	}

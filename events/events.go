@@ -158,3 +158,13 @@ type (
 	OAuthDeviceCodeApproved    struct{ DeviceCodeID, ClientID, UserType, UserID string }
 	OAuthDeviceCodeDenied      struct{ DeviceCodeID, ClientID string }
 )
+
+// ExternalIdentityResolved is dispatched after an external (social/SSO) identity was stored or
+// refreshed. It carries identifiers only: never a provider token or profile data.
+type ExternalIdentityResolved struct {
+	RecordID       string
+	Provider       string
+	ProviderUserID string
+	UserType       string // "" when the identity is not linked
+	UserID         string
+}

@@ -1,0 +1,300 @@
+{
+    "iat": 1765335600,
+    "app_key": "base64:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "app_cipher": "AES-256-CBC",
+    "hash_key": "php-interop-test-hash-key-0123456789abcdef",
+    "totp_key": "base64:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+    "user_type": "Illuminate\\Auth\\GenericUser",
+    "access_jwt": "eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImtpZCI6InBocC1yczI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS5leGFtcGxlLmNvbSIsInN1YiI6IjQyIiwianRpIjoiYTFmYzNjM2ItNmUwOS00NTk4LTk0YmYtM2E5OTA0MmEwYzM0IiwiaWF0IjoxNzY1MzM1NjAwLCJuYmYiOjE3NjUzMzU2MDAsImV4cCI6MTc2NTMzNjUwMCwic2NvcGVzIjpbInJlY29yZHM6cmVhZCJdLCJzaWQiOiIyNGQwNzhmNS1kMDcwLTRhZTItYTk0MC0zZTdiOGMyMzYxMjAiLCJ0ZW5hbnQiOiJhY21lIiwiYXVkIjoiaHR0cHM6Ly9hcHAuZXhhbXBsZS5jb20ifQ.iFZoM6BWpTlGddlmqFc8Vy5mSxaTNcQ2UdTr-6FGxxwF8xBdwJ-tT1s_QtLvwpwZHG7esbe_uHnviJLeo7CYIk9suwV_9xTrUnCQsazEwo1SOa8pjGxRUfzf8EAiSlhxMwicWvWy7jPJyQ9oxrfMU3H0CtPfgBBQ5qQup8hQrXDbeBPpNj4Gdyc9OHpSSa2VNrPcvnOgK4PDpP5a-RN00rPg0Pz1YJVCuxiE1YyTUl_OIuYm7CXocO3GxH18LggyNsEqtFjySdlsJSFUBo5K126ow5mDQqXgLNiqFNcE76Z8zj6VoDprTbLQE3PJkYFVjeMnQ6yEOpsQkaXhebOX4g",
+    "refresh_token": "88b2e05a-c801-4861-9e0a-4d94584c0a0d.a7a9cf7f595d4175a309cac2d2a47f49446e36aa2b45d8fd11670a23353ffd70",
+    "api_key": "spak_live_26itmfyg6gkvqy0j.acc020ef51cb6042328e23e7de4e31342ccbed3cf65b56b4b866ccfe1e405c37",
+    "reset_token": "a29f9921-83a7-4cfb-bb55-5bccbdf6b9cd.c24ac05cc1dfea4259b8abf4bb739ad9e102d3e115276e6790a4ab93a6581294",
+    "device_credential": "9bf93a2c-e2cc-4710-aa1b-0f65ab648200.b21dde7b2e08e37e34cbd065973e4057d94a453da68e4bf1a86eb7701cde3479",
+    "totp_secret": "FUFUIZY4LRMSCJOMNQY5TBEFIUDE5L2G",
+    "totp_recovery_codes": [
+        "kmwqz-f82hk",
+        "dggdp-szp46",
+        "zw6c9-m5d34",
+        "zufyz-ynsyc",
+        "bhp3j-6ydx7",
+        "sfbgy-fy8pr",
+        "5z8r9-rteng",
+        "ahrkj-jejhj",
+        "2f2d9-6c39y",
+        "xfbup-q3tzx"
+    ],
+    "totp_next_code": "980697",
+    "totp_next_code_time": 1765335661,
+    "external": {
+        "provider": "github",
+        "provider_user_id": "gh-1001",
+        "access_token": "gho_test_token",
+        "refresh_token": "ghr_test_token"
+    },
+    "tables": {
+        "sp_jwt_access_tokens": [
+            {
+                "id": "a1fc3c3b-6e09-4598-94bf-3a99042a0c34",
+                "user_type": "Illuminate\\Auth\\GenericUser",
+                "user_id": "42",
+                "session_id": "24d078f5-d070-4ae2-a940-3e7b8c236120",
+                "device_id": null,
+                "device_name": null,
+                "subject_type": null,
+                "subject_id": null,
+                "scopes": "[\"records:read\"]",
+                "claims": "{\"tenant\":\"acme\"}",
+                "issuer": "https://api.example.com",
+                "audience": "https://app.example.com",
+                "key_id": "php-rs256",
+                "ip_address": "127.0.0.1",
+                "user_agent": "Symfony",
+                "last_used_at": null,
+                "revoked_at": null,
+                "expires_at": "2025-12-10 03:15:00",
+                "created_at": "2025-12-10 03:00:00",
+                "updated_at": "2025-12-10 03:00:00"
+            },
+            {
+                "id": "9e582bce-ac73-4d54-b361-ed5bd386a3da",
+                "user_type": "Sopheak\\JwtAuth\\Models\\Device",
+                "user_id": "1",
+                "session_id": "87304ee4-922d-4a81-98cc-64241151d886",
+                "device_id": "9bf93a2c-e2cc-4710-aa1b-0f65ab648200",
+                "device_name": "iPhone",
+                "subject_type": null,
+                "subject_id": null,
+                "scopes": "[\"device\"]",
+                "claims": "[]",
+                "issuer": "https://api.example.com",
+                "audience": "https://app.example.com",
+                "key_id": "php-rs256",
+                "ip_address": "127.0.0.1",
+                "user_agent": "Symfony",
+                "last_used_at": null,
+                "revoked_at": null,
+                "expires_at": "2025-12-10 03:15:00",
+                "created_at": "2025-12-10 03:00:00",
+                "updated_at": "2025-12-10 03:00:00"
+            }
+        ],
+        "sp_jwt_refresh_tokens": [
+            {
+                "id": "88b2e05a-c801-4861-9e0a-4d94584c0a0d",
+                "access_token_id": "a1fc3c3b-6e09-4598-94bf-3a99042a0c34",
+                "user_type": "Illuminate\\Auth\\GenericUser",
+                "user_id": "42",
+                "session_id": "24d078f5-d070-4ae2-a940-3e7b8c236120",
+                "secret_hash": "5eeed37b33206c566bebdc58906cd8026db441961b3a14041bac28fad461c4af",
+                "hash_key_id": "default",
+                "scopes": "[\"records:read\"]",
+                "claims": "{\"tenant\":\"acme\"}",
+                "replaced_by_id": null,
+                "revoked_at": null,
+                "expires_at": "2026-02-08 03:00:00",
+                "created_at": "2025-12-10 03:00:00",
+                "updated_at": "2025-12-10 03:00:00"
+            },
+            {
+                "id": "1c254a48-c86e-4c16-a8a8-d149fba8250d",
+                "access_token_id": "9e582bce-ac73-4d54-b361-ed5bd386a3da",
+                "user_type": "Sopheak\\JwtAuth\\Models\\Device",
+                "user_id": "1",
+                "session_id": "87304ee4-922d-4a81-98cc-64241151d886",
+                "secret_hash": "cb16bd9449da512aefa6dfda0c74cdefa7abc4d9817b25ef5eeedfe8753527b9",
+                "hash_key_id": "default",
+                "scopes": "[\"device\"]",
+                "claims": "[]",
+                "replaced_by_id": null,
+                "revoked_at": null,
+                "expires_at": "2026-02-08 03:00:00",
+                "created_at": "2025-12-10 03:00:00",
+                "updated_at": "2025-12-10 03:00:00"
+            }
+        ],
+        "sp_jwt_api_keys": [
+            {
+                "id": "bc1ecf63-58be-4126-a667-d4f653da2ac5",
+                "owner_type": "company",
+                "owner_id": "7",
+                "created_by_type": null,
+                "created_by_id": null,
+                "name": "php key",
+                "prefix": "spak",
+                "environment": "live",
+                "public_id": "26itmfyg6gkvqy0j",
+                "secret_hash": "5ee0140ec518d2fcb83d5c160f8ac377332ce68fe98d04040ced691e715019ec",
+                "hash_key_id": "default",
+                "key_preview": "spak_live_26itmfyg...5c37",
+                "scopes": "[\"records:read\"]",
+                "claims": "{\"company_id\":7}",
+                "allowed_ips": null,
+                "last_used_at": null,
+                "revoked_at": null,
+                "expires_at": null,
+                "created_at": "2025-12-10 03:00:00",
+                "updated_at": "2025-12-10 03:00:00"
+            }
+        ],
+        "sp_jwt_password_reset_tokens": [
+            {
+                "id": "a29f9921-83a7-4cfb-bb55-5bccbdf6b9cd",
+                "user_type": "Illuminate\\Auth\\GenericUser",
+                "user_id": "42",
+                "email_hash": "9b7b6c8af69630e69d9353e264e27832eab22d85701b44baf940888cd937b259",
+                "email_masked": "u***@example.com",
+                "token_hash": "e27060078080b2afb709b08004d31210acd0fff6173dab12982fb229c637367c",
+                "hash_key_id": "default",
+                "attempts": "0",
+                "max_attempts": "5",
+                "metadata": "[]",
+                "sent_at": "2025-12-10 03:00:00",
+                "used_at": null,
+                "expires_at": "2025-12-10 04:00:00",
+                "created_at": "2025-12-10 03:00:00",
+                "updated_at": "2025-12-10 03:00:00"
+            }
+        ],
+        "sp_jwt_devices": [
+            {
+                "id": "1",
+                "public_id": "9bf93a2c-e2cc-4710-aa1b-0f65ab648200",
+                "platform": "ios",
+                "name": "iPhone",
+                "client_version": "1.0",
+                "secret_hash": "673d12fa00ace9b2c663bcce2729b178c7ddba9fca39f2c73badfdfca83601ff",
+                "hash_key_id": "default",
+                "metadata": null,
+                "attested_at": null,
+                "last_seen_at": "2025-12-10 03:00:00",
+                "revoked_at": null,
+                "created_at": "2025-12-10 03:00:00",
+                "updated_at": "2025-12-10 03:00:00"
+            }
+        ],
+        "sp_jwt_totp_factors": [
+            {
+                "id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "user_type": "Illuminate\\Auth\\GenericUser",
+                "user_id": "42",
+                "secret_encrypted": "eyJpdiI6IkpXU2VLd0lvZmdGTmhSSksiLCJ2YWx1ZSI6Inc1RkZZSndZYm5qdnFYN1N5YlBqb08rKzdSbFUxcTZCc0YyUm5YUEFVS009IiwibWFjIjoiIiwidGFnIjoiZ1RGa2RNdnVFOC9rSXNiSVpOVXV5dz09In0=",
+                "confirmed_at": "2025-12-10 03:00:30",
+                "last_used_step": "58844521",
+                "failed_attempts": "0",
+                "locked_until": null,
+                "created_at": "2025-12-10 03:00:00",
+                "updated_at": "2025-12-10 03:00:30"
+            }
+        ],
+        "sp_jwt_totp_recovery_codes": [
+            {
+                "id": "5fb218bc-0c39-41eb-8f4f-f92f1be2b8e1",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "15ae76622660bfc46d20f8856c3cd39ea2f873da0e15a1e9056beef006e6e61b",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            },
+            {
+                "id": "b1b3e17f-797a-45be-83af-6ce1cd1fc5c3",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "44e5fc521f1467f02827d27b7f72f8b911ea7484866fc0484f21672c0fca434f",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            },
+            {
+                "id": "9c360cb7-9a27-4b66-93e2-cfb7fc3aec7a",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "17fcbac949971c143c7a24cd7094c5b572660338d775ad9d73ecd0a82705ecfa",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            },
+            {
+                "id": "95ae5393-8cce-488c-80e4-120e04a05c77",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "625d891c89b4763e89107391e88ad173b7683a5e63ca4208b1b30c61b5e28024",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            },
+            {
+                "id": "b4f43f30-d4da-4a0e-ad5c-aa36a77a7abe",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "99931942715c307ff637152e7968dfb1a1011b307c728dcf987289da519b073d",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            },
+            {
+                "id": "0954bf96-23ef-4f93-966d-f74e91b739c2",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "81de295b023587566a58b9b23349ca56dcede022cf83ef36ad77936516d2f81f",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            },
+            {
+                "id": "d5d67638-1fff-470d-afa8-ce1394cdb28d",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "4d3695c6b2da72a97219b3f655d64ca57a810740cd3f6e27282a7d094a2603df",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            },
+            {
+                "id": "6a579282-63f2-40d9-8c21-3b71b0332514",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "12bfc4ba1457e984e5494d58c2d04ddd95444c7e10962a8d82ee799c1b1b992b",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            },
+            {
+                "id": "a9143670-c926-4cd2-981e-ef2adb715c0b",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "795e5e1c7980afd37338cacd9bd3f47333359124c6ad19b0d1e435ea6758031e",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            },
+            {
+                "id": "1113eac3-925b-4d29-b410-4932ea612c25",
+                "factor_id": "87dc3d4b-d5d1-460b-b1c4-b95f039187ae",
+                "code_hash": "df1871e738ed2bb03167287bdeb8d02d4f77cca1f6fa3d7fc4ce06233617a695",
+                "hash_key_id": "default",
+                "used_at": null,
+                "created_at": "2025-12-10 03:00:30",
+                "updated_at": "2025-12-10 03:00:30"
+            }
+        ],
+        "sp_jwt_external_identities": [
+            {
+                "id": "8837cd2a-71f7-446f-9df6-f87ecab6e5e9",
+                "provider": "github",
+                "provider_user_id": "gh-1001",
+                "user_type": "Illuminate\\Auth\\GenericUser",
+                "user_id": "42",
+                "email": "user@example.com",
+                "email_verified": "1",
+                "name": "Php User",
+                "avatar": "https://example.com/a.png",
+                "raw_profile": "{\"login\":\"phpuser\"}",
+                "provider_tokens": "{\"enc\":\"eyJpdiI6IkRONW9INElsd2hXdHJud1pQQzhJcEE9PSIsInZhbHVlIjoic2RqY0tZNzh2S0hsUkEwUWlzSEtLMi9aV2hsVjl6Q3VWZnJldHBEbnJ0MFFRVHozdTY1VVZhWkI4ekY5VHNaejVaeFp2dDB5bFlwUDZuOVE5eVB1NmVFa0JOMTQ5ZG1MM2dsWTgzU1dGNXc9IiwibWFjIjoiZjIzMDg2NmI1M2RiNzQxYWE1NWY4OTE4NmMyZDNlZDJiNzY4Y2ZmNjI5NmJkOWU0MDdkNDMyNTBkZDYxZWZmYiIsInRhZyI6IiJ9\"}",
+                "last_resolved_at": "2025-12-10 03:00:00",
+                "created_at": "2025-12-10 03:00:00",
+                "updated_at": "2025-12-10 03:00:00"
+            }
+        ]
+    }
+}

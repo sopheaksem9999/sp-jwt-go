@@ -51,6 +51,18 @@ func (s *Store) DeviceSessions(_ context.Context, userType, userID, deviceID str
 	return out, nil
 }
 
+// OwnsSession reports whether the subject has an access row of the session in any state.
+func (s *Store) OwnsSession(_ context.Context, userType, userID, sessionID string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, r := range s.access {
+		if r.UserType == userType && r.UserID == userID && r.SessionID == sessionID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // RevokeSessions revokes the live rows of the subject's sessions.
 func (s *Store) RevokeSessions(_ context.Context, userType, userID string, sessionIDs []string, at time.Time) ([]string, error) {
 	s.mu.Lock()

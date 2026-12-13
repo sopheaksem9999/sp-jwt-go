@@ -10,6 +10,7 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
+	"go.laravel.com/schedule"
 
 	"github.com/sopheak/sp-jwt-go/commands"
 	"github.com/sopheak/sp-jwt-go/envelope"
@@ -19,6 +20,7 @@ import (
 	"github.com/sopheak/sp-jwt-go/modules/account"
 	"github.com/sopheak/sp-jwt-go/modules/apikeys"
 	"github.com/sopheak/sp-jwt-go/modules/devices"
+	"github.com/sopheak/sp-jwt-go/modules/external"
 	"github.com/sopheak/sp-jwt-go/modules/ffotp"
 	"github.com/sopheak/sp-jwt-go/modules/mfa"
 	"github.com/sopheak/sp-jwt-go/modules/oauth"
@@ -53,6 +55,7 @@ type Package struct {
 	apiKeys      *apikeys.Service
 	devices      *devices.Service
 	oauth        *oauth.Service
+	external     *external.Service
 }
 
 // New builds the package. Options apply on Register.
@@ -72,6 +75,8 @@ func From(ctx context.Context) *Package { return laravel.ServicesOf[*Package](ct
 var unconfiguredCommands = map[string]bool{
 	"sp-jwt:keys": true, "sp-jwt:validate": true,
 	"sp-jwt-auth:keys": true, "sp-jwt-auth:validate": true,
+	"sp-jwt:install": true, "sp-jwt:setup": true, "sp-jwt:mcp": true,
+	"sp-jwt-auth:install": true, "sp-jwt-auth:setup": true, "sp-jwt-auth:mcp": true,
 }
 
 func skipStrict(args []string) bool {
@@ -110,23 +115,27 @@ func (p *Package) Register(app *laravel.Registrar) error {
 	p.tokens, p.tokensErr, p.tokensSet, p.memory = nil, nil, false, nil
 	p.sessions, p.sessionStore = nil, nil
 	p.data, p.mfa, p.ffotp = nil, nil, nil
-	p.account, p.apiKeys, p.devices, p.oauth = nil, nil, nil, nil
+	p.account, p.apiKeys, p.devices, p.oauth, p.external = nil, nil, nil, nil, nil
 	p.mu.Unlock()
 
 	app.Services(p)
-	app.Migrations(migrations.AccessRefresh(cfg.IDType)...)
-	app.Migrations(migrations.Account(cfg.IDType)...)
-	app.Migrations(migrations.APIKeys()...)
-	app.Migrations(migrations.MFA(cfg.IDType)...)
-	app.Migrations(migrations.FFOTP()...)
-	app.Migrations(migrations.Devices(cfg.IDType)...)
-	app.Migrations(migrations.OAuth(cfg.IDType)...)
+	app.Migrations(migrations.All(cfg.IDType)...)
 	app.Commands(
 		&commands.Keys{Current: p.currentKeys},
 		&commands.JWKS{Repository: p.Keys},
 		&commands.Validate{Report: p.validateReport},
 		&commands.PruneDevices{Prune: p.pruneDevices, DefaultDays: cfg.DevicesPruneDays},
+		&commands.Install{Current: p.currentKeys},
+		&commands.Setup{Current: p.currentKeys, HashKeyPresent: func() bool { return cfg.RefreshHashKey != "" }},
+		&commands.Prune{Prune: p.pruneTokens},
+		&commands.MCP{Handler: p.mcpHandler()},
 	)
+	if cfg.SchedulePrune {
+		app.Schedule(func(_ context.Context, s *schedule.Schedule) {
+			s.Command("sp-jwt:prune").Daily().WithoutOverlapping().OnOneRunner()
+			s.Command("sp-jwt:prune-devices").Daily().WithoutOverlapping().OnOneRunner()
+		})
+	}
 	if cfg.JWKSEnabled {
 		app.Bare(func(route *routing.Router, _ *config.Config) {
 			route.Middleware(handlers.NoStore()).Get(jwksPath(cfg.JWKSRoute), handlers.JWKS(p.Keys))

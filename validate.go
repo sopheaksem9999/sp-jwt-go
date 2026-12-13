@@ -69,7 +69,22 @@ func (p *Package) validateReport(context.Context) commands.Report {
 	if cfg.TokenEndpointsEnabled && cfg.Issuer == "" {
 		warn("SP_JWT_ISSUER", "is empty (and APP_URL too): access tokens carry an empty iss")
 	}
+	if (st.apiKeys || cfg.APIKeysEnabled) && !cfg.APIKeyAllowNeverExpires && cfg.APIKeyDefaultTTLDays <= 0 && cfg.APIKeyMaxTTLDays <= 0 {
+		warn("SP_JWT_API_KEY_ALLOW_NEVER_EXPIRES", "is off while SP_JWT_API_KEY_MAX_TTL_DAYS and SP_JWT_API_KEY_DEFAULT_TTL_DAYS give no expiry: creating an API key is refused (PHP would create one that never expires; existing keys keep validating)")
+	}
+	if cfg.SchedulePrune && !sharedCacheStore(cfg.CacheStore) {
+		warn("SP_JWT_SCHEDULE_PRUNE", "is on but CACHE_STORE="+cfg.CacheStore+" keeps its locks in one process: WithoutOverlapping and OnOneRunner cannot see other runners; set CACHE_STORE to a shared store (database or redis)")
+	}
 	return rep
+}
+
+// sharedCacheStore reports whether a CACHE_STORE value reaches every process (the schedule's locks live there).
+func sharedCacheStore(store string) bool {
+	switch store {
+	case "memory", "array", "null", "discard", "file", "":
+		return false
+	}
+	return true
 }
 
 func hasProblem(errs []string, key string) bool {

@@ -159,7 +159,7 @@ func TestRevokeOthersKeepsTheCallersSession(t *testing.T) {
 	})
 }
 
-func TestRevokeUnknownForeignMalformedAndAlreadyRevokedAreNotFound(t *testing.T) {
+func TestRevokeUnknownForeignAndMalformedAreNotFoundButAlreadyRevokedIsIdempotent(t *testing.T) {
 	forEachDB(t, func(t *testing.T, kind testapp.Kind) {
 		a := testapp.NewDB(t, kind, nil)
 		svc := a.Sessions(t)
@@ -185,10 +185,15 @@ func TestRevokeUnknownForeignMalformedAndAlreadyRevokedAreNotFound(t *testing.T)
 			t.Fatalf("own session: ok=%v err=%v", ok, err)
 		}
 		a.Events.AssertDispatchedTimes[events.SessionRevoked](1)
-		if ok, err := svc.Revoke(ctx, subject("42", ""), mine.SessionID); ok || err != nil {
-			t.Fatalf("already revoked must be not found: ok=%v err=%v", ok, err)
+		// PHP only checks that an access row of the caller exists: a second DELETE answers 200 again.
+		if ok, err := svc.Revoke(ctx, subject("42", ""), mine.SessionID); !ok || err != nil {
+			t.Fatalf("already revoked must stay found (PHP is idempotent): ok=%v err=%v", ok, err)
 		}
-		a.Events.AssertDispatchedTimes[events.SessionRevoked](1)
+		a.Events.AssertDispatchedTimes[events.SessionRevoked](1) // nothing was revoked the second time
+		// a foreign subject still cannot probe it
+		if ok, err := svc.Revoke(ctx, subject("43", ""), mine.SessionID); ok || err != nil {
+			t.Fatalf("foreign: ok=%v err=%v", ok, err)
+		}
 	})
 }
 
@@ -218,8 +223,13 @@ func TestRevokeDeviceRevokesEverySessionOfThatDeviceOnly(t *testing.T) {
 		if ac, rc := liveRows(t, a, "user_id = ?", "42"); ac != 1 || rc != 1 {
 			t.Fatalf("live rows of 42: access=%d refresh=%d", ac, rc)
 		}
-		// again, unknown and foreign devices, and a case variant (exact match)
-		for _, id := range []string{"dev-a", "nope", "DEV-B"} {
+		// PHP: a device with any session of the caller (revoked or not) is found, so the retry is a 200 again
+		if ok, err := svc.RevokeDevice(ctx, subject("42", ""), "dev-a"); !ok || err != nil {
+			t.Fatalf("already revoked device must stay found: ok=%v err=%v", ok, err)
+		}
+		a.Events.AssertDispatchedTimes[events.SessionRevoked](2) // the retry revoked nothing
+		// unknown devices and a case variant (exact match)
+		for _, id := range []string{"nope", "DEV-B"} {
 			if ok, err := svc.RevokeDevice(ctx, subject("42", ""), id); ok || err != nil {
 				t.Fatalf("device %q: ok=%v err=%v", id, ok, err)
 			}

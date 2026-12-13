@@ -87,6 +87,7 @@ func NewHTTPRoutes(t testing.TB, env map[string]string, routes HostRoutes, opts 
 	users := NewUsers("42", "43")
 	pkg := spjwt.New(append([]spjwt.Option{spjwt.WithSubjectResolver[User](users)}, opts...)...)
 	cfg := laraveltest.Config()
+	applyAppKey(cfg, all)
 	cfg.Database.URL = "sqlite::memory:"
 	options := laravel.Options{
 		Config:   cfg,

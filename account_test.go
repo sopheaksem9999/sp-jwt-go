@@ -68,8 +68,6 @@ func TestAccountAndAPIKeySettingsAreValidatedAtStartupNamingTheKey(t *testing.T)
 		{"SP_JWT_API_KEY_ENVIRONMENT", map[string]string{"SP_JWT_API_KEY_ENVIRONMENT": "li_ve"}},
 		{"SP_JWT_API_KEY_MAX_TTL_DAYS", map[string]string{"SP_JWT_API_KEY_MAX_TTL_DAYS": "-5"}},
 		{"SP_JWT_API_KEY_DEFAULT_TTL_DAYS", map[string]string{"SP_JWT_API_KEY_DEFAULT_TTL_DAYS": "-1"}},
-		// never-expires is refused unless the operator allows it: no cap, no default, no allow = no way to resolve an expiry
-		{"SP_JWT_API_KEY_ALLOW_NEVER_EXPIRES", map[string]string{"SP_JWT_API_KEY_MAX_TTL_DAYS": "0"}},
 	}
 	for _, c := range cases {
 		env := map[string]string{"SP_JWT_API_KEYS_ENABLED": "true"}
