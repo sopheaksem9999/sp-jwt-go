@@ -1,0 +1,143 @@
+name: CI
+
+# Format, vet, race tests and the coupling guard run on every push and pull request.
+# The PostgreSQL and MariaDB jobs run the live database tests (migrations, stores, modules)
+# against throwaway service containers. The contract gate runs the unmodified JS and Dart
+# client suites from the separate sp-nodejs repository, so it is manual (workflow_dispatch).
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      contract_gate:
+        description: Also run the contract gate (needs access to the sp-nodejs repository)
+        type: boolean
+        default: false
+      clients_repository:
+        description: owner/name of the client repository that holds sp-jwt-auth-js and sp-jwt-auth-dart
+        type: string
+        default: sopheaksem9999/sp-laraLink
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Format, vet and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          out="$(gofmt -l .)"
+          if [ -n "$out" ]; then
+            echo "::error::gofmt needed on:"
+            echo "$out"
+            exit 1
+          fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: Coupling guard (the package must not depend on sp-api-go)
+        run: go list -deps ./... | grep -q sp-api-go && exit 1 || exit 0
+
+      - name: go test -race
+        run: go test -race -count=1 ./...
+
+  postgres:
+    name: Live tests on PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: spjwt
+          POSTGRES_PASSWORD: spjwt
+          POSTGRES_DB: spjwt_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U spjwt -d spjwt_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # The packages share one empty test database, so run them one at a time.
+      - name: go test (PostgreSQL)
+        env:
+          SP_JWT_TEST_PG_URL: postgres://spjwt:spjwt@127.0.0.1:5432/spjwt_test?sslmode=disable
+        run: go test -p 1 -count=1 ./migrations/... ./store/... ./modules/...
+
+  mariadb:
+    name: Live tests on MariaDB
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: spjwt
+          MARIADB_DATABASE: spjwt_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: go test (MariaDB)
+        env:
+          SP_JWT_TEST_MYSQL_URL: mysql://root:spjwt@127.0.0.1:3306/spjwt_test
+        run: go test -p 1 -count=1 ./migrations/... ./store/... ./modules/...
+
+  contract-gate:
+    name: Contract gate (manual)
+    if: github.event_name == 'workflow_dispatch' && inputs.contract_gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sp-jwt-go
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.clients_repository }}
+          path: sp-nodejs
+          # A private or separate repository needs a token with read access (secret CLIENTS_REPO_TOKEN).
+          token: ${{ secrets.CLIENTS_REPO_TOKEN || github.token }}
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sp-jwt-go/go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: dart-lang/setup-dart@v1
+
+      - name: Install the client dependencies
+        run: |
+          cd sp-nodejs/sp-jwt-auth-js && pnpm install --frozen-lockfile
+          cd ../sp-jwt-auth-dart && dart pub get
+
+      # The script lives in sp-jwt-go; the clients are found through SP_CLIENTS_DIR and are never edited.
+      # js otp is reported KNOWN (the JS suite expects 422 where PHP and Go answer 401).
+      - name: Contract gate
+        env:
+          SP_CLIENTS_DIR: ${{ github.workspace }}/sp-nodejs
+        run: sp-jwt-go/scripts/contract_gate.sh all

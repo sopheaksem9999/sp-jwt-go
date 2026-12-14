@@ -20,29 +20,67 @@ The package uses the application's database connection (SQLite, PostgreSQL, or M
 
 ## Register the package and guard
 
-List the package in your application's options. Pass your app's `SubjectResolver` to `WithSubjectResolver` so the package can look up the account behind a token. The host user type must satisfy `auth.Authenticatable`; `FindByID` returns `nil, nil` for an unknown id. This example mounts a protected route that returns the authenticated user.
+List the package in your application's options. Pass your app's `SubjectResolver` to `WithSubjectResolver` so the package can look up the account behind a token. The host user type must satisfy `auth.Authenticatable`; `FindByID` returns `nil, nil` for an unknown id. This example mounts a login route that issues a token pair and a protected route that returns the authenticated user.
 
 ```go
 import (
+    "context"
+
     spjwt "github.com/sopheak/sp-jwt-go"
+    "github.com/sopheak/sp-jwt-go/token"
     laravel "go.laravel.com"
+    "go.laravel.com/config"
+    "go.laravel.com/routing"
+    "go.laravel.com/web"
 )
 
-var jwt = spjwt.New(
-    spjwt.WithSubjectResolver[models.User](userResolver),
-)
+// User is your application's user. It satisfies auth.Authenticatable.
+type User struct{ ID, Email string }
+
+func (u User) AuthIdentifier() string  { return u.ID }
+func (User) AuthPassword() string      { return "" }
+func (User) AuthRememberToken() string { return "" }
+
+// users is the SubjectResolver. FindByID returns nil, nil for an unknown id (a 401).
+type users map[string]User
+
+func (u users) FindByID(_ context.Context, id string) (*User, error) {
+    found, ok := u[id]
+    if !ok {
+        return nil, nil
+    }
+    return &found, nil
+}
+
+var jwt = spjwt.New(spjwt.WithSubjectResolver[User](users{"1": {ID: "1", Email: "ada@example.test"}}))
 
 func Options() laravel.Options {
     return laravel.Options{
         Packages: []laravel.Package{jwt},
-        // ...
+        Routes: laravel.Routes{Bare: func(route *routing.Router, _ *config.Config) {
+            // Issue a token pair after you have checked the credentials.
+            route.Post("/login", func(req *web.Request) *web.Response {
+                svc, err := jwt.Tokens()
+                if err != nil {
+                    return web.JSON(map[string]string{"message": "Server error."}).WithStatus(500)
+                }
+                pair, err := svc.Issue(req.Context(), token.IssueRequest{UserType: "App\\Models\\User", UserID: "1", Scopes: []string{"profile"}})
+                if err != nil {
+                    return web.JSON(map[string]string{"message": "Server error."}).WithStatus(500)
+                }
+                return web.JSON(map[string]string{"access_token": pair.AccessToken, "refresh_token": pair.RefreshToken})
+            })
+            // Only a valid access token reaches the handler.
+            route.Middleware(spjwt.AuthenticateJwt[User](jwt)).Get("/me", func(req *web.Request) *web.Response {
+                u := req.User[User]()
+                return web.JSON(map[string]string{"id": u.ID, "email": u.Email})
+            })
+        }},
     }
 }
-
-// in a route group:
-route.Middleware(spjwt.AuthenticateJwt[models.User](jwt)).Get("/me", me)
 ```
 
+This is the code of [`examples/basic`](https://github.com/sopheaksem9999/sp-jwt-go/tree/develop/examples/basic), which is compiled and tested with the package (a trimmed copy: the example also has a `main` and a test).
 ## Set up the application
 
 1. Configure the app's database and set the [JWT issuer and key settings](./configuration).
