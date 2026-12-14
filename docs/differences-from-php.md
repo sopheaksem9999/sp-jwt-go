@@ -33,7 +33,6 @@ The Go package follows the PHP package's wire contract for shared flows. The sam
 ## Not ported
 
 - OAuth consent repository and OAuth middlewares.
-- `SP_JWT_OAUTH_LEGACY_RESPONSES`.
 - First-factor OTP delivery events and policy arrays (the host binds a resolver and sender instead).
 
 Review your schema before pointing both implementations at the same database. On MySQL/MariaDB a Go-created database uses `datetime(6)` where PHP uses `timestamp` (the framework schema builder cannot create `timestamp`); every other column type matches. PHP reads both. Run [validation](./console-commands) in the target app before switching traffic.

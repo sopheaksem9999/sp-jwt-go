@@ -47,6 +47,10 @@ type Error struct {
 
 func (e *Error) Error() string { return e.Code + ": " + e.Description }
 
+// MalformedTokenMessage is the description of the invalid_grant that PHP raises as
+// OAuthMalformedTokenException (a RuntimeException, unlike the other invalid_grant errors).
+const MalformedTokenMessage = "OAuth token is malformed."
+
 func oerr(status int, code, description string) *Error {
 	return &Error{Code: code, Description: description, Status: status}
 }
@@ -448,6 +452,11 @@ type Introspection struct {
 	Scope     string
 	TokenID   string
 	ExpiresAt time.Time
+	// The remaining fields feed only the legacy body (SP_JWT_OAUTH_LEGACY_RESPONSES), PHP's
+	// OAuthIntrospectionPayload cast to an array.
+	UserType, GrantType string
+	Scopes              []string
+	Claims              map[string]any
 }
 
 // Introspect handles POST /oauth/introspect: the calling client is authenticated, and a
@@ -467,7 +476,8 @@ func (s *Service) Introspect(ctx context.Context, c Credentials, tok string) (*I
 	if p.ClientID != client.ID {
 		return &Introspection{}, nil
 	}
-	return &Introspection{Active: true, ClientID: p.ClientID, Subject: p.UserID, Scope: strings.Join(p.Scopes, " "), TokenID: p.TokenID, ExpiresAt: p.ExpiresAt}, nil
+	return &Introspection{Active: true, ClientID: p.ClientID, Subject: p.UserID, Scope: strings.Join(p.Scopes, " "), TokenID: p.TokenID, ExpiresAt: p.ExpiresAt,
+		UserType: p.UserType, GrantType: p.GrantType, Scopes: p.Scopes, Claims: p.Claims}, nil
 }
 
 // Revoke handles POST /oauth/revoke (RFC 7009). Only the calling client's tokens are affected
@@ -547,7 +557,7 @@ func (s *Service) refreshTokenGrant(ctx context.Context, c Credentials, p Params
 	publicID, secret, ok := parseToken(p.Get("refresh_token"))
 	if !ok {
 		s.o.Hasher.DummyVerify()
-		return nil, invalidGrant("OAuth token is malformed.")
+		return nil, invalidGrant(MalformedTokenMessage)
 	}
 	var res *TokenResponse
 	reuse := ""

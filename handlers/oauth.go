@@ -19,6 +19,10 @@ import (
 type OAuth struct {
 	// Service loads the OAuth service on first use.
 	Service func() (*oauth.Service, error)
+	// Legacy is SP_JWT_OAUTH_LEGACY_RESPONSES (PHP oauth_server.legacy_responses): the
+	// pre-0.1.25 shapes. Failures become what Laravel renders for the exception PHP rethrows
+	// (a 401 or 500 {"message"}), and an introspection is PHP's payload object cast to an array.
+	Legacy bool
 }
 
 // OAuthNoStore sets Cache-Control: no-store and Pragma: no-cache on every OAuth answer,
@@ -57,6 +61,35 @@ func ordered(pairs ...kv) []byte {
 
 func oauthJSON(status int, raw []byte) *web.Response {
 	return web.JSON(rawJSON(raw)).WithStatus(status)
+}
+
+func (o *OAuth) fail(r *web.Request, err error) *web.Response {
+	if o.Legacy {
+		return legacyFail(r, err)
+	}
+	return oauthFail(r, err)
+}
+
+// legacyFail is PHP's OAuthHttp::fail() with the flag on: it rethrows, and Laravel renders the
+// exception. The OAuth exceptions that extend AuthenticationException (invalid client, invalid
+// grant, access denied, pending, slow down, expired) are 401 {"message"}; InvalidArgumentException
+// ones (unsupported grant, invalid scope, invalid request) and the malformed-token
+// RuntimeException are 500 {"message":"Server Error"}. No WWW-Authenticate header.
+func legacyFail(r *web.Request, err error) *web.Response {
+	var oe *oauth.Error
+	if errors.As(err, &oe) {
+		switch {
+		case oe.Code == "invalid_request", oe.Code == "invalid_scope", oe.Code == "unsupported_grant_type", oe.Description == oauth.MalformedTokenMessage:
+			return oauthJSON(http.StatusInternalServerError, ordered(kv{"message", "Server Error"}))
+		default:
+			return oauthJSON(http.StatusUnauthorized, ordered(kv{"message", oe.Description}))
+		}
+	}
+	if web.StatusOf(err) == http.StatusRequestEntityTooLarge {
+		return oauthFail(r, err)
+	}
+	slog.ErrorContext(r.Context(), "sp-jwt: an OAuth route failed", "error_type", fmt.Sprintf("%T", err))
+	return oauthJSON(http.StatusInternalServerError, ordered(kv{"message", "Server Error"}))
 }
 
 func oauthFail(r *web.Request, err error) *web.Response {
@@ -123,15 +156,15 @@ func (o *OAuth) Token() web.Handler {
 	return func(r *web.Request) *web.Response {
 		c, p, _, err := readOAuth(r)
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		svc, err := o.Service()
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		res, err := svc.Token(r.Context(), c, p)
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		pairs := []kv{{"access_token", res.AccessToken}, {"token_type", res.TokenType}, {"expires_in", res.ExpiresIn}, {"scope", strings.Join(res.Scopes, " ")}}
 		if res.RefreshToken != "" {
@@ -146,15 +179,15 @@ func (o *OAuth) DeviceAuthorization() web.Handler {
 	return func(r *web.Request) *web.Response {
 		c, p, _, err := readOAuth(r)
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		svc, err := o.Service()
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		d, err := svc.DeviceAuthorization(r.Context(), c, p)
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		return oauthJSON(http.StatusOK, ordered(kv{"device_code", d.DeviceCode}, kv{"user_code", d.UserCode}, kv{"verification_uri", d.VerificationURI},
 			kv{"verification_uri_complete", d.VerificationURIComplete}, kv{"expires_in", d.ExpiresIn}, kv{"interval", d.Interval}))
@@ -167,14 +200,14 @@ func (o *OAuth) Revoke() web.Handler {
 	return func(r *web.Request) *web.Response {
 		c, _, b, err := readOAuth(r)
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		svc, err := o.Service()
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		if err := svc.Revoke(r.Context(), c, s(b.Token), s(b.TokenTypeHint)); err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		return oauthJSON(http.StatusOK, []byte("[]")) // PHP's response()->json([])
 	}
@@ -185,15 +218,18 @@ func (o *OAuth) Introspect() web.Handler {
 	return func(r *web.Request) *web.Response {
 		c, _, b, err := readOAuth(r)
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		svc, err := o.Service()
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
 		}
 		in, err := svc.Introspect(r.Context(), c, s(b.Token))
 		if err != nil {
-			return oauthFail(r, err)
+			return o.fail(r, err)
+		}
+		if o.Legacy {
+			return oauthJSON(http.StatusOK, legacyIntrospection(in))
 		}
 		if !in.Active {
 			return oauthJSON(http.StatusOK, ordered(kv{"active", false}))
@@ -205,4 +241,29 @@ func (o *OAuth) Introspect() web.Handler {
 		pairs = append(pairs, kv{"token_type", "Bearer"}, kv{"exp", in.ExpiresAt.Unix()}, kv{"jti", in.TokenID})
 		return oauthJSON(http.StatusOK, ordered(pairs...))
 	}
+}
+
+// legacyIntrospection is (array) OAuthIntrospectionPayload: camelCase members in property
+// order, nulls kept, an empty array as [] and expiresAt as a Carbon JSON date.
+func legacyIntrospection(in *oauth.Introspection) []byte {
+	orNull := func(v string) any {
+		if v == "" {
+			return nil
+		}
+		return v
+	}
+	scopes := in.Scopes
+	if scopes == nil {
+		scopes = []string{}
+	}
+	var claims any = []any{}
+	if len(in.Claims) > 0 {
+		claims = in.Claims
+	}
+	var expires any
+	if !in.ExpiresAt.IsZero() {
+		expires = in.ExpiresAt.UTC().Format("2006-01-02T15:04:05.000000Z")
+	}
+	return ordered(kv{"active", in.Active}, kv{"clientId", orNull(in.ClientID)}, kv{"userType", orNull(in.UserType)}, kv{"userId", orNull(in.Subject)},
+		kv{"grantType", orNull(in.GrantType)}, kv{"scopes", scopes}, kv{"claims", claims}, kv{"tokenId", orNull(in.TokenID)}, kv{"expiresAt", expires})
 }

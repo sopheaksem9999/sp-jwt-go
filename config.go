@@ -136,6 +136,7 @@ type Config struct {
 	OAuthRequirePKCE      bool   // SP_JWT_OAUTH_REQUIRE_PKCE_FOR_PUBLIC_CLIENTS, default true
 	OAuthPKCEStrict       bool   // SP_JWT_OAUTH_PKCE_STRICT, default false
 	OAuthRevokeFamily     bool   // SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY, default false (PHP revokes one row)
+	OAuthLegacyResponses  bool   // SP_JWT_OAUTH_LEGACY_RESPONSES, default false: the pre-0.1.25 PHP response shapes
 	OAuthIssuer           string // SP_JWT_OAUTH_ISSUER (fallback SP_JWT_ISSUER, then APP_URL)
 	OAuthOwnerClaims      bool   // SP_JWT_OAUTH_OWNER_CLAIMS
 	OAuthExchangeEnabled  bool   // SP_JWT_OAUTH_TOKEN_EXCHANGE_ENABLED
@@ -282,6 +283,7 @@ func ReadConfig(env *config.Env) Config {
 		OAuthRequirePKCE:      env.Bool("SP_JWT_OAUTH_REQUIRE_PKCE_FOR_PUBLIC_CLIENTS", true),
 		OAuthPKCEStrict:       env.Bool("SP_JWT_OAUTH_PKCE_STRICT", false),
 		OAuthRevokeFamily:     env.Bool("SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY", false),
+		OAuthLegacyResponses:  env.Bool("SP_JWT_OAUTH_LEGACY_RESPONSES", false),
 		OAuthIssuer:           env.String("SP_JWT_OAUTH_ISSUER", env.String("SP_JWT_ISSUER", env.String("APP_URL", ""))),
 		OAuthOwnerClaims:      env.Bool("SP_JWT_OAUTH_OWNER_CLAIMS", false),
 		OAuthExchangeEnabled:  env.Bool("SP_JWT_OAUTH_TOKEN_EXCHANGE_ENABLED", false),

@@ -44,6 +44,7 @@ A malformed value stops startup naming the key. A sender that also implements `f
 | Setting | Default | Effect |
 | --- | --- | --- |
 | `SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY` | `false` | Default (like PHP): revoking a refresh token revokes only that row, and replaying a retired refresh token answers `invalid_grant` without revoking anything. Set `true` for the stricter mode: revoking a refresh token, or replaying a retired one with its valid secret, revokes the whole grant (every refresh and access token of its family) and dispatches `OAuthRefreshReuseDetected`. |
+| `SP_JWT_OAUTH_LEGACY_RESPONSES` | `false` | Keeps the pre-0.1.25 PHP response shapes while clients migrate. Failures become framework bodies: `401 {"message"}` for invalid client, invalid grant, access denied, pending, slow down and expired token, `500 {"message":"Server Error"}` for unsupported grant type, invalid scope, invalid request and a malformed token (no `WWW-Authenticate`). Introspection answers the camelCase members `active, clientId, userType, userId, grantType, scopes, claims, tokenId, expiresAt` (an ISO date) instead of RFC 7662. Client authentication stays required. |
 
 ## Refresh and JWKS
 

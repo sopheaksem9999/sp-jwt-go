@@ -56,7 +56,7 @@ func (p *Package) OAuth() (*oauth.Service, error) {
 func (p *Package) mountOAuthRoutes(app interface {
 	Bare(func(route *routing.Router, cfg *config.Config))
 }, cfg Config) {
-	ep := &handlers.OAuth{Service: p.OAuth}
+	ep := &handlers.OAuth{Service: p.OAuth, Legacy: cfg.OAuthLegacyResponses}
 	prefix := "/" + cfg.OAuthPrefix
 	if cfg.OAuthPrefix == "" {
 		prefix = ""

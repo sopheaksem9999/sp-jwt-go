@@ -3,6 +3,7 @@ package handlers_test
 import (
 	"encoding/base64"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -264,5 +265,96 @@ func TestOAuthAccessTokenIsNeverAJWT(t *testing.T) {
 	// an OAuth access token is opaque: the JWT verifier never accepts it
 	if _, err := h.Svc.ValidateAccess(h.Context(), tok); err == nil {
 		t.Fatal("an OAuth token must not validate as a JWT")
+	}
+}
+
+var carbonISO = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$`)
+
+func TestOAuthLegacyResponsesAreOffByDefaultAndTheEnvIsThePHPName(t *testing.T) {
+	h, _ := oaApp(t, oaEnv())
+	if h.Pkg.Config().OAuthLegacyResponses {
+		t.Fatal("SP_JWT_OAUTH_LEGACY_RESPONSES is on by default")
+	}
+	h2, _ := oaApp(t, oaEnv("SP_JWT_OAUTH_LEGACY_RESPONSES", "true"))
+	if !h2.Pkg.Config().OAuthLegacyResponses {
+		t.Fatal("SP_JWT_OAUTH_LEGACY_RESPONSES=true is not read")
+	}
+}
+
+// With the flag, PHP's OAuthHttp rethrows and Laravel renders the exception: an
+// AuthenticationException is a 401 {"message"}, an InvalidArgumentException (or any other
+// throwable) is a 500 {"message":"Server Error"}; none of them carries WWW-Authenticate.
+func TestOAuthLegacyErrorsAreFrameworkBodies(t *testing.T) {
+	h, svc := oaApp(t, oaEnv("SP_JWT_OAUTH_LEGACY_RESPONSES", "true", "SP_JWT_OAUTH_DEVICE_ENABLED", "true"))
+	c := oaClient(t, h, svc, true, "client_credentials")
+	pc := oaClient(t, h, svc, false, "refresh_token", oaDevice, oaExchange)
+	wrong := h.Client.WithHeader("Authorization", "Basic "+base64.StdEncoding.EncodeToString([]byte(c.Client.ID+":wrong")))
+	for name, tc := range map[string]struct {
+		res     *webtest.Response
+		status  int
+		message string
+	}{
+		"wrong secret":          {wrong.Post("/oauth/token", url.Values{"grant_type": {"client_credentials"}}), 401, "OAuth client is invalid."},
+		"no client":             {oaForm(h, "/oauth/token", nil, "grant_type", "client_credentials"), 401, "OAuth client is invalid."},
+		"unsupported grant":     {oaForm(h, "/oauth/token", c, "grant_type", "password"), 500, "Server Error"},
+		"bad scope":             {oaForm(h, "/oauth/token", c, "grant_type", "client_credentials", "scope", "zzz"), 500, "Server Error"},
+		"unknown refresh":       {oaForm(h, "/oauth/token", nil, "grant_type", "refresh_token", "client_id", pc.Client.ID, "refresh_token", "sport_aaaa.bbbb"), 401, "OAuth refresh token is invalid."},
+		"malformed refresh":     {oaForm(h, "/oauth/token", nil, "grant_type", "refresh_token", "client_id", pc.Client.ID, "refresh_token", "garbage"), 500, "Server Error"},
+		"pending device":        {oaForm(h, "/oauth/token", nil, "grant_type", oaDevice, "client_id", pc.Client.ID, "device_code", "spdc_aaaa.bbbb"), 401, "The device code is invalid."},
+		"missing subject":       {oaForm(h, "/oauth/token", c, "grant_type", oaExchange, "subject_token_type", oaAccess), 500, "Server Error"},
+		"introspect, no client": {oaForm(h, "/oauth/introspect", nil, "token", "x"), 401, "OAuth client is invalid."},
+		"revoke, no client":     {oaForm(h, "/oauth/revoke", nil, "token", "x"), 401, "OAuth client is invalid."},
+	} {
+		tc.res.AssertStatus(tc.status)
+		m := body(tc.res)
+		if m["message"] != tc.message || len(m) != 1 || m["error"] != nil {
+			t.Fatalf("%s: %s", name, tc.res.Body)
+		}
+		if tc.res.Header.Get("WWW-Authenticate") != "" {
+			t.Fatalf("%s: unexpected WWW-Authenticate", name)
+		}
+	}
+}
+
+func TestOAuthLegacyIntrospectionIsThePHPDTOArray(t *testing.T) {
+	h, svc := oaApp(t, oaEnv("SP_JWT_OAUTH_LEGACY_RESPONSES", "true"))
+	c := oaClient(t, h, svc, true, "client_credentials")
+	tok := str(body(oaForm(h, "/oauth/token", c, "grant_type", "client_credentials", "scope", "a b").AssertOK()), "access_token")
+
+	res := oaForm(h, "/oauth/introspect", c, "token", tok).AssertOK()
+	oaStore(t, res)
+	orderOf(t, res.Body, "active", "clientId", "userType", "userId", "grantType", "scopes", "claims", "tokenId", "expiresAt")
+	m := body(res)
+	scopes, _ := m["scopes"].([]any)
+	claims, _ := m["claims"].([]any) // PHP encodes an empty array as []
+	if m["active"] != true || m["clientId"] != c.Client.ID || m["userType"] != nil || m["userId"] != nil || m["grantType"] != "client_credentials" ||
+		len(scopes) != 2 || scopes[0] != "a" || scopes[1] != "b" || claims == nil || len(claims) != 0 || str(m, "tokenId") == "" ||
+		!carbonISO.MatchString(str(m, "expiresAt")) || len(m) != 9 {
+		t.Fatalf("%s", res.Body)
+	}
+	for _, tk := range []string{"spoat_unknown.token", "garbage", ""} {
+		r := oaForm(h, "/oauth/introspect", c, "token", tk).AssertOK()
+		want := `{"active":false,"clientId":null,"userType":null,"userId":null,"grantType":null,"scopes":[],"claims":[],"tokenId":null,"expiresAt":null}`
+		if strings.ReplaceAll(r.Body, " ", "") != want {
+			t.Fatalf("%q: %s", tk, r.Body)
+		}
+	}
+}
+
+// What the flag does not touch: the success bodies of token and revoke, and the RFC 7662 body
+// when it is off.
+func TestOAuthLegacyFlagLeavesSuccessBodiesAlone(t *testing.T) {
+	for _, legacy := range []string{"true", "false"} {
+		h, svc := oaApp(t, oaEnv("SP_JWT_OAUTH_LEGACY_RESPONSES", legacy))
+		c := oaClient(t, h, svc, true, "client_credentials")
+		res := oaForm(h, "/oauth/token", c, "grant_type", "client_credentials", "scope", "a").AssertOK()
+		orderOf(t, res.Body, "access_token", "token_type", "expires_in", "scope")
+		tok := str(body(res), "access_token")
+		if strings.TrimSpace(oaForm(h, "/oauth/revoke", c, "token", "x").AssertOK().Body) != "[]" {
+			t.Fatalf("legacy=%s: revoke body", legacy)
+		}
+		if legacy == "false" {
+			orderOf(t, oaForm(h, "/oauth/introspect", c, "token", tok).AssertOK().Body, "active", "scope", "client_id", "token_type", "exp", "jti")
+		}
 	}
 }
