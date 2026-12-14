@@ -81,11 +81,15 @@ type Options struct {
 	AuthCodeTTL          time.Duration // default 10 min
 	RequirePKCEForPublic bool
 	PKCEStrict           bool
-	OwnerClaims          bool
-	TokenExchange        bool
-	TokenExchangeDepth   int // 1..5, default 2
-	Device               DeviceOptions
-	LastUsedInterval     time.Duration
+	// RevokeFamily is the opt-in stricter mode (SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY): revoking a
+	// refresh token, or replaying a retired one, revokes the whole grant (every refresh and access
+	// row of its family). Off by default: like PHP, only the presented row is affected.
+	RevokeFamily       bool
+	OwnerClaims        bool
+	TokenExchange      bool
+	TokenExchangeDepth int // 1..5, default 2
+	Device             DeviceOptions
+	LastUsedInterval   time.Duration
 
 	// Clock defaults to date.Now; Dispatch to event.Dispatch.
 	Clock    func(ctx context.Context) time.Time
@@ -467,8 +471,9 @@ func (s *Service) Introspect(ctx context.Context, c Credentials, tok string) (*I
 }
 
 // Revoke handles POST /oauth/revoke (RFC 7009). Only the calling client's tokens are affected
-// and an unusable token is not an error. A refresh token takes its whole family and the access
-// token it was issued with; an access token revokes only itself.
+// and an unusable token is not an error. Like PHP, a refresh token revokes only its own row and
+// an access token only itself; with Options.RevokeFamily a refresh token takes its whole family
+// and the access token it was issued with.
 func (s *Service) Revoke(ctx context.Context, c Credentials, tok, hint string) error {
 	client, err := s.authenticate(ctx, c, "")
 	if err != nil {
@@ -488,7 +493,12 @@ func (s *Service) Revoke(ctx context.Context, c Credentials, tok, hint string) e
 			return err
 		}
 		if rec != nil && rec.ClientID == client.ID && s.o.Hasher.Verify(secret, rec.SecretHash, rec.HashKeyID) {
-			if err := s.revokeGrant(ctx, rec, now); err != nil {
+			if s.o.RevokeFamily {
+				err = s.revokeGrant(ctx, rec, now)
+			} else {
+				_, err = s.o.Store.ClaimOAuthRefresh(ctx, rec.ID, now)
+			}
+			if err != nil {
 				return err
 			}
 			revokedKind = "refresh_token"
@@ -564,6 +574,10 @@ func (s *Service) refreshTokenGrant(ctx context.Context, c Credentials, p Params
 			return invalidGrant("OAuth refresh token is invalid.") // expired, never rotated
 		}
 		if !won {
+			if !s.o.RevokeFamily {
+				// PHP: a retired token is just invalid, nothing else is revoked
+				return invalidGrant("OAuth refresh token is invalid.")
+			}
 			reuse = rec.ID
 			return s.revokeGrant(ctx, rec, now) // committed with the refusal below
 		}

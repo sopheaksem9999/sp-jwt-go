@@ -56,7 +56,7 @@ func TestFiftyWayAuthorizationCodeConsumeHasOneWinner(t *testing.T) {
 
 func TestFiftyWayRefreshRotateHasOneWinner(t *testing.T) {
 	forEach(t, func(t *testing.T, e engine) {
-		r := newRig(t, e, nil)
+		r := newRig(t, e, map[string]string{"SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY": "true"})
 		c := r.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
 		first := grantPair(t, r, c)
 		wins := fanOut(50, func(int) bool {
@@ -73,9 +73,9 @@ func TestFiftyWayRefreshRotateHasOneWinner(t *testing.T) {
 	})
 }
 
-func TestFiftyWayRotateVersusRevokeLeavesNoLiveRows(t *testing.T) {
+func TestFiftyWayRotateVersusRevokeLeavesNoLiveRowsInFamilyMode(t *testing.T) {
 	forEach(t, func(t *testing.T, e engine) {
-		r := newRig(t, e, nil)
+		r := newRig(t, e, map[string]string{"SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY": "true"})
 		c := r.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
 		for round := range 3 {
 			first := grantPair(t, r, c)
@@ -93,9 +93,28 @@ func TestFiftyWayRotateVersusRevokeLeavesNoLiveRows(t *testing.T) {
 	})
 }
 
-func TestFiftyWayRevokeOfTheSameTokenIsHarmless(t *testing.T) {
+func TestFiftyWayRefreshRotateHasOneWinnerByDefault(t *testing.T) {
 	forEach(t, func(t *testing.T, e engine) {
 		r := newRig(t, e, nil)
+		c := r.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
+		first := grantPair(t, r, c)
+		wins := fanOut(50, func(int) bool {
+			_, err := r.token(c, oauth.Params{"grant_type": "refresh_token", "refresh_token": first.RefreshToken})
+			return err == nil
+		})
+		if wins != 1 {
+			t.Fatalf("one refresh token, %d winners", wins)
+		}
+		// PHP parity: the losers revoke nothing, so the winner's pair survives
+		if n := r.counts(c); n.Refresh != 1 || n.Access != 2 {
+			t.Fatalf("%+v", n)
+		}
+	})
+}
+
+func TestFiftyWayRevokeOfTheSameTokenIsHarmless(t *testing.T) {
+	forEach(t, func(t *testing.T, e engine) {
+		r := newRig(t, e, map[string]string{"SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY": "true"})
 		c := r.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
 		first := grantPair(t, r, c)
 		ok := fanOut(50, func(i int) bool {
@@ -109,6 +128,14 @@ func TestFiftyWayRevokeOfTheSameTokenIsHarmless(t *testing.T) {
 			t.Fatalf("a revoke never errors: %d of 50", ok)
 		}
 		if n := r.counts(c); n.Access != 0 || n.Refresh != 0 {
+			t.Fatalf("%+v", n)
+		}
+		// default mode: the same fan-out revokes just the refresh row
+		d := newRig(t, e, nil)
+		dc := d.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
+		dfirst := grantPair(t, d, dc)
+		fanOut(50, func(i int) bool { return d.svc.Revoke(d.ctx, creds(dc), dfirst.RefreshToken, "refresh_token") == nil })
+		if n := d.counts(dc); n.Refresh != 0 || n.Access != 1 {
 			t.Fatalf("%+v", n)
 		}
 	})

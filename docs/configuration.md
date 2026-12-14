@@ -24,6 +24,12 @@ The package reads the application's environment into `Config` when it registers.
 
 Set signing and hash keys through your deployment's secret configuration. Keep database timestamps in UTC when sharing JWT tables with the PHP package. Retired keys go in `SP_JWT_PREVIOUS_KIDS` with `SP_JWT_PREVIOUS_KEY_PATHS` (`kid=public-key-path,...`); leaked keys go in `SP_JWT_COMPROMISED_KIDS`. For key rotation and JWKS inspection, see [Console commands](./console-commands).
 
+## OAuth server
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY` | `false` | Default (like PHP): revoking a refresh token revokes only that row, and replaying a retired refresh token answers `invalid_grant` without revoking anything. Set `true` for the stricter mode: revoking a refresh token, or replaying a retired one with its valid secret, revokes the whole grant (every refresh and access token of its family) and dispatches `OAuthRefreshReuseDetected`. |
+
 ## Refresh and JWKS
 
 | Setting | Default | Effect |

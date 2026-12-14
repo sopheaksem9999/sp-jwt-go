@@ -288,9 +288,9 @@ func TestAuthorizationCodeIsBoundToItsClient(t *testing.T) {
 	}
 }
 
-func TestRefreshRotationReuseRevokesTheFamilyOnly(t *testing.T) {
+func TestRefreshRotationReuseRevokesTheFamilyOnlyWhenOptedIn(t *testing.T) {
 	forEach(t, func(t *testing.T, e engine) {
-		r := newRig(t, e, nil)
+		r := newRig(t, e, map[string]string{"SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY": "true"})
 		c := r.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
 		other := r.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
 		grant := func(cl *oauth.ClientSecret) *oauth.TokenResponse {
@@ -328,6 +328,62 @@ func TestRefreshRotationReuseRevokesTheFamilyOnly(t *testing.T) {
 		}
 		if _, err := rot(other, foreign.RefreshToken); err != nil {
 			t.Fatalf("another client must survive: %v", err)
+		}
+	})
+}
+
+// PHP rotates by retiring the one row and issuing a fresh pair; a retired token is just invalid_grant.
+func TestRefreshReuseMatchesPHPByDefault(t *testing.T) {
+	forEach(t, func(t *testing.T, e engine) {
+		r := newRig(t, e, nil)
+		c := r.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
+		code := r.code(c, "a", "", "")
+		first := r.mustToken(c, oauth.Params{"grant_type": "authorization_code", "code": code, "redirect_uri": redirect})
+		rot := func(rt string) (*oauth.TokenResponse, error) {
+			return r.token(c, oauth.Params{"grant_type": "refresh_token", "refresh_token": rt})
+		}
+		second, err := rot(first.RefreshToken)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if in, _ := r.svc.Introspect(r.ctx, creds(c), first.AccessToken); !in.Active {
+			t.Fatal("rotation retires the refresh row only; the old access token lives to its expiry, as PHP")
+		}
+		_, err = rot(first.RefreshToken)
+		wantErr(t, err, "invalid_grant", 400)
+		if in, _ := r.svc.Introspect(r.ctx, creds(c), second.AccessToken); !in.Active {
+			t.Fatal("replaying a retired refresh token must not revoke the successor access token")
+		}
+		if _, err := rot(second.RefreshToken); err != nil {
+			t.Fatalf("replaying a retired refresh token must not revoke the successor refresh token: %v", err)
+		}
+	})
+}
+
+func TestRevokingARefreshTokenRevokesOneRowByDefault(t *testing.T) {
+	forEach(t, func(t *testing.T, e engine) {
+		r := newRig(t, e, nil)
+		c := r.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
+		code := r.code(c, "a", "", "")
+		first := r.mustToken(c, oauth.Params{"grant_type": "authorization_code", "code": code, "redirect_uri": redirect})
+		second := r.mustToken(c, oauth.Params{"grant_type": "refresh_token", "refresh_token": first.RefreshToken})
+		if err := r.svc.Revoke(r.ctx, creds(c), second.RefreshToken, "refresh_token"); err != nil {
+			t.Fatal(err)
+		}
+		_, err := r.token(c, oauth.Params{"grant_type": "refresh_token", "refresh_token": second.RefreshToken})
+		wantErr(t, err, "invalid_grant", 400)
+		if in, _ := r.svc.Introspect(r.ctx, creds(c), second.AccessToken); !in.Active {
+			t.Fatal("the paired access token is untouched, as PHP")
+		}
+		if n := r.counts(c); n.Refresh != 0 || n.Access != 2 {
+			t.Fatalf("one refresh row revoked, nothing else: %+v", n)
+		}
+		// without a hint the access row with that public id goes too, as PHP
+		if err := r.svc.Revoke(r.ctx, creds(c), second.AccessToken, ""); err != nil {
+			t.Fatal(err)
+		}
+		if in, _ := r.svc.Introspect(r.ctx, creds(c), second.AccessToken); in.Active {
+			t.Fatal("an access token revokes itself")
 		}
 	})
 }
@@ -402,8 +458,8 @@ func TestIntrospectionAndRevocation(t *testing.T) {
 	})
 }
 
-func TestRevokingARefreshTokenRevokesItsFamilyAndAccessToken(t *testing.T) {
-	r := newRig(t, engines()[0], nil)
+func TestRevokingARefreshTokenRevokesItsFamilyAndAccessTokenWhenOptedIn(t *testing.T) {
+	r := newRig(t, engines()[0], map[string]string{"SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY": "true"})
 	c := r.client(true, []string{"authorization_code", "refresh_token"}, []string{"a"})
 	code := r.code(c, "a", "", "")
 	first := r.mustToken(c, oauth.Params{"grant_type": "authorization_code", "code": code, "redirect_uri": redirect})

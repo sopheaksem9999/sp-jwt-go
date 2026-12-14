@@ -39,7 +39,7 @@ func (p *Package) OAuth() (*oauth.Service, error) {
 	p.oauth, err = oauth.New(oauth.Options{
 		Store: data, Hasher: hasher, Issuer: cfg.OAuthIssuer,
 		AccessTTL: time.Duration(cfg.OAuthAccessTTLMin) * time.Minute, RefreshTTL: time.Duration(cfg.OAuthRefreshTTLDays) * 24 * time.Hour,
-		AuthCodeTTL: time.Duration(cfg.OAuthAuthCodeTTLMin) * time.Minute, RequirePKCEForPublic: cfg.OAuthRequirePKCE, PKCEStrict: cfg.OAuthPKCEStrict,
+		AuthCodeTTL: time.Duration(cfg.OAuthAuthCodeTTLMin) * time.Minute, RequirePKCEForPublic: cfg.OAuthRequirePKCE, PKCEStrict: cfg.OAuthPKCEStrict, RevokeFamily: cfg.OAuthRevokeFamily,
 		OwnerClaims: cfg.OAuthOwnerClaims, TokenExchange: cfg.OAuthExchangeEnabled, TokenExchangeDepth: cfg.OAuthExchangeMaxDepth,
 		LastUsedInterval: time.Duration(cfg.LastUsedIntervalMin) * time.Minute,
 		Device: oauth.DeviceOptions{
