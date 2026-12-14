@@ -18,6 +18,8 @@ type oauthState struct {
 	access  map[string]store.OAuthAccessRecord
 	refresh map[string]store.OAuthRefreshRecord
 	device  map[string]store.OAuthDeviceCodeRecord
+	// consents is created on first use (consent.go).
+	consents map[consentKey]store.OAuthConsentRecord
 }
 
 func (s *Store) oa() *oauthState {

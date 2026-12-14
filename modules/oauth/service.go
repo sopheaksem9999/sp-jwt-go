@@ -95,6 +95,9 @@ type Options struct {
 	Device             DeviceOptions
 	LastUsedInterval   time.Duration
 
+	// Consents records remembered consents; nil uses the default repository over Store.
+	Consents ConsentRepository
+
 	// Clock defaults to date.Now; Dispatch to event.Dispatch.
 	Clock    func(ctx context.Context) time.Time
 	Dispatch func(ctx context.Context, event any) error
@@ -138,8 +141,14 @@ func New(o Options) (*Service, error) {
 	if o.Dispatch == nil {
 		o.Dispatch = event.Dispatch
 	}
+	if o.Consents == nil {
+		o.Consents = NewConsentRepository(o.Store, o.Clock, o.Dispatch)
+	}
 	return &Service{o: o}, nil
 }
+
+// Consents returns the consent repository (the host's, or the default over sp_oauth_consents).
+func (s *Service) Consents() ConsentRepository { return s.o.Consents }
 
 func (s *Service) now(ctx context.Context) time.Time {
 	return s.o.Clock(ctx).UTC().Truncate(time.Second)

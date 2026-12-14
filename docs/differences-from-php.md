@@ -14,6 +14,7 @@ The Go package follows the PHP package's wire contract for shared flows. The sam
 | Settings | Use environment variables; PHP config arrays become comma-separated variables (`SP_JWT_PREVIOUS_KEY_PATHS`, `SP_JWT_LEGACY_HASH_KEYS`, `SP_JWT_FFOTP_PURPOSES`, and others). |
 | Console | Run `sp-jwt:*` commands through the Go application; the PHP `sp-jwt-auth:*` names are aliases. |
 | User lookup | Implement `SubjectResolver[U]` and pass it with `WithSubjectResolver`. |
+| OAuth consent | PHP's `OAuthConsentRepository` is a container service; Go has the `oauth.ConsentRepository` interface (`Package.OAuth().Consents()`, replace with `WithOAuthConsentRepository`). Consent screens and the authorization endpoint stay host code in both. PHP's `sp.oauth*` middleware aliases are `AuthenticateOAuthToken`, `RequireOAuthScope`, `RequireAnyOAuthScope` and `RequireOAuthClient`. |
 | Optional modules | Enable the matching option or `SP_JWT_*_ENABLED` switch. |
 | Schedule | `SP_JWT_SCHEDULE_PRUNE` runs the prune commands daily when you want Go to schedule them (off by default, needs a shared `CACHE_STORE`). |
 
@@ -32,7 +33,6 @@ The Go package follows the PHP package's wire contract for shared flows. The sam
 
 ## Not ported
 
-- OAuth consent repository and OAuth middlewares.
 - First-factor OTP delivery events and policy arrays (the host binds a resolver and sender instead).
 
 Review your schema before pointing both implementations at the same database. On MySQL/MariaDB a Go-created database uses `datetime(6)` where PHP uses `timestamp` (the framework schema builder cannot create `timestamp`); every other column type matches. PHP reads both. Run [validation](./console-commands) in the target app before switching traffic.

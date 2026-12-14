@@ -155,9 +155,13 @@ func (u User) isDevice() bool {
 }
 
 // Consent narrows (never widens beyond the client) the scope of an approval and adds claims.
+//
+// Remember records the approved scopes with the ConsentRepository (PHP OAuthConsentContext
+// remember), so the host's next consent page can skip the screen when HasConsent says so.
 type Consent struct {
-	Scopes []string
-	Claims map[string]any
+	Scopes   []string
+	Claims   map[string]any
+	Remember bool
 }
 
 // AuthorizationParams are the query parameters of an authorization request.
@@ -266,6 +270,11 @@ func (s *Service) ApproveAuthorizationRequest(ctx context.Context, r *Authorizat
 	}
 	if err := s.o.Store.InsertOAuthAuthCode(ctx, row); err != nil {
 		return nil, err
+	}
+	if c != nil && c.Remember {
+		if err := s.o.Consents.RememberConsent(ctx, u, rec.ID, scopes); err != nil {
+			return nil, err
+		}
 	}
 	if err := s.o.Dispatch(ctx, events.OAuthAuthorizationApproved{ClientID: rec.ID, UserType: u.Type, UserID: u.ID, CodeID: row.ID}); err != nil {
 		return nil, err

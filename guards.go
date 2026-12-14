@@ -111,3 +111,35 @@ func RequireDeviceScope(scopes ...string) web.Middleware { return guards.Require
 func RequireAnyDeviceScope(scopes ...string) web.Middleware {
 	return guards.RequireAnyDeviceScope(scopes...)
 }
+
+// OAuthPrincipal is the principal of AuthenticateOAuthToken (see guards.OAuthPrincipal).
+type OAuthPrincipal = guards.OAuthPrincipal
+
+// AuthenticateOAuthToken authenticates the request by its bearer OAuth server access token (PHP
+// AuthenticateOAuthToken, sp.oauth): a missing, malformed, unknown, revoked or expired token is a
+// plain 401. The principal is a guards.OAuthPrincipal: r.User[spjwt.OAuthPrincipal]() and
+// client.ActingAs work on the guarded routes. A JWT, an API key or a device credential is never
+// an OAuth token. Needs the OAuth server (SP_JWT_OAUTH_SERVER_ENABLED or WithOAuthServer).
+func AuthenticateOAuthToken(p *Package) web.Middleware { return guards.AuthenticateOAuthToken(p.OAuth) }
+
+// RequireOAuthScope passes when the OAuth token carries every scope; "*" is an ordinary scope
+// string here, not a wildcard (PHP's in_array). With no scopes it passes. Without an
+// authenticated OAuth token it is a 403. Run it after AuthenticateOAuthToken.
+func RequireOAuthScope(scopes ...string) web.Middleware { return guards.RequireOAuthScope(scopes...) }
+
+// RequireAnyOAuthScope passes when the OAuth token carries at least one scope; an empty list is
+// a 403. Run it after AuthenticateOAuthToken.
+func RequireAnyOAuthScope(scopes ...string) web.Middleware {
+	return guards.RequireAnyOAuthScope(scopes...)
+}
+
+// RequireOAuthClient passes when the OAuth token was issued to one of the clients; with no ids
+// (or just an empty one) any authenticated OAuth token passes. Without a token it is a 403.
+func RequireOAuthClient(clientIDs ...string) web.Middleware {
+	return guards.RequireOAuthClient(clientIDs...)
+}
+
+// OAuthPrincipalFrom returns the OAuth principal that authenticated the request.
+func OAuthPrincipalFrom(ctx context.Context) (OAuthPrincipal, bool) {
+	return guards.OAuthPrincipalFrom(ctx)
+}

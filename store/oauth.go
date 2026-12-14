@@ -99,6 +99,8 @@ type OAuthCounts struct{ Access, Refresh, AuthCodes int }
 // read or a write (MariaDB 11.6+ snapshot isolation, error 1020): Find* with lock=true is that
 // first statement. Consumption is a conditional UPDATE: its bool is true for exactly one caller.
 type OAuthStore interface {
+	OAuthConsentStore
+
 	// Atomically runs fn in one transaction (see TokenStore).
 	Atomically(ctx context.Context, fn func(ctx context.Context) error) error
 

@@ -182,6 +182,7 @@ type (
 	OAuthAuthorizationDenied   struct{ ClientID string }
 	OAuthDeviceCodeApproved    struct{ DeviceCodeID, ClientID, UserType, UserID string }
 	OAuthDeviceCodeDenied      struct{ DeviceCodeID, ClientID string }
+	OAuthConsentRevoked        struct{ ClientID, UserType, UserID string }
 )
 
 // ExternalIdentityResolved is dispatched after an external (social/SSO) identity was stored or

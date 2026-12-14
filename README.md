@@ -134,7 +134,7 @@ Configuration is read from `SP_JWT_*` environment variables mirroring `sopheak/s
 
 - **Guard:** `spjwt.AuthenticateJwt[U](pkg)` is a Laravel for Go request guard, so `r.User[U]()`, `auth.Can` and `client.ActingAs` work. Every refusal, a device subject included, is a plain `401`.
 - **Scopes:** `RequireScope` (all scopes) and `RequireAnyScope` (any scope) read the verified claims (`spjwt.ClaimsFrom(ctx)`). Put `AuthenticateJwt` before them. API key and device variants exist (`RequireApiKeyScope`, `RequireDeviceScope`, and the `Any` forms).
-- **Other guards:** `AuthenticateApiKey`, `AuthenticateDevice`, `AuthenticateUserOrDevice`.
+- **Other guards:** `AuthenticateApiKey`, `AuthenticateDevice`, `AuthenticateUserOrDevice`, `AuthenticateOAuthToken` (with `RequireOAuthScope`, `RequireAnyOAuthScope`, `RequireOAuthClient`; the OAuth scope match is exact, `*` is not a wildcard, as in PHP).
 
 ### Signing Keys & JWKS
 

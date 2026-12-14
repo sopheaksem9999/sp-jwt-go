@@ -17,7 +17,7 @@ var ErrOAuthDisabled = errors.New("sp-jwt: the OAuth server is not enabled (spjw
 
 // OAuth returns the OAuth server service: client management, authorization and device approval
 // for the host's consent pages, and resource-token validation. The HTTP routes (token, revoke,
-// introspect, device_authorization) are mounted by Register on app.Bare; consent screens are host code.
+// introspect, device_authorization) are mounted by Register on app.Bare; consent screens are host code, and Service.Consents() is the repository that remembers what a user granted.
 func (p *Package) OAuth() (*oauth.Service, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -41,7 +41,7 @@ func (p *Package) OAuth() (*oauth.Service, error) {
 		AccessTTL: time.Duration(cfg.OAuthAccessTTLMin) * time.Minute, RefreshTTL: time.Duration(cfg.OAuthRefreshTTLDays) * 24 * time.Hour,
 		AuthCodeTTL: time.Duration(cfg.OAuthAuthCodeTTLMin) * time.Minute, RequirePKCEForPublic: cfg.OAuthRequirePKCE, PKCEStrict: cfg.OAuthPKCEStrict, RevokeFamily: cfg.OAuthRevokeFamily,
 		OwnerClaims: cfg.OAuthOwnerClaims, TokenExchange: cfg.OAuthExchangeEnabled, TokenExchangeDepth: cfg.OAuthExchangeMaxDepth,
-		LastUsedInterval: time.Duration(cfg.LastUsedIntervalMin) * time.Minute,
+		LastUsedInterval: time.Duration(cfg.LastUsedIntervalMin) * time.Minute, Consents: st.oauthConsents,
 		Device: oauth.DeviceOptions{
 			Enabled: cfg.OAuthDeviceEnabled, TTL: time.Duration(cfg.OAuthDeviceTTLMin) * time.Minute, Interval: cfg.OAuthDeviceInterval,
 			VerificationURI: cfg.OAuthDeviceURI, MaxUserCodeAttempts: cfg.OAuthDeviceMaxCodes,

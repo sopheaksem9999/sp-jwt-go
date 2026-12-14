@@ -10,6 +10,7 @@ import (
 	"github.com/sopheak/sp-jwt-go/modules/account"
 	"github.com/sopheak/sp-jwt-go/modules/devices"
 	"github.com/sopheak/sp-jwt-go/modules/ffotp"
+	"github.com/sopheak/sp-jwt-go/modules/oauth"
 )
 
 // Option configures the package. Options are applied on every Register to a
@@ -32,6 +33,7 @@ type settings struct {
 
 	attestation devices.AttestationVerifier
 
+	oauthConsents                 oauth.ConsentRepository
 	sessions, mfa, devices, oauth bool
 	account, apiKeys, external    bool
 
@@ -113,6 +115,13 @@ func WithDevices(opts ...DeviceOption) Option {
 
 // WithOAuthServer enables the OAuth server module (stub).
 func WithOAuthServer() Option { return func(s *settings) { s.oauth = true } }
+
+// WithOAuthConsentRepository replaces the repository that remembers OAuth consents
+// (PHP OAuthConsentRepository, default: the sp_oauth_consents table). Package.OAuth().Consents()
+// returns it, and ApproveAuthorizationRequest calls it for a Consent with Remember.
+func WithOAuthConsentRepository(r oauth.ConsentRepository) Option {
+	return func(s *settings) { s.oauthConsents = r }
+}
 
 // WithAccountSecurity enables the account security module: Package.Account()
 // returns the e-mail verification and password reset brokers (the host owns the
