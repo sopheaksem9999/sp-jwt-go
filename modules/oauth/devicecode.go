@@ -10,9 +10,9 @@ import (
 
 	"go.laravel.com/rate"
 
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/store"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // userCodeAlphabet is consonants only (no accidental words) without look-alikes.

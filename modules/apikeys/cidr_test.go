@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sopheak/sp-jwt-go/modules/apikeys"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/apikeys"
 )
 
 func TestIPAllowedMatrix(t *testing.T) {

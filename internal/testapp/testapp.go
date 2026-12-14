@@ -13,8 +13,8 @@ import (
 	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/signing"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
 )
 
 // Env is a valid minimal configuration for tests (non-secret test values).

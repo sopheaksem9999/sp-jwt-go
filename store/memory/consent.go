@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/store"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 var _ store.OAuthConsentStore = (*Store)(nil)

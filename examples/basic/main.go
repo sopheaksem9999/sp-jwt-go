@@ -21,8 +21,8 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/token"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // User is the host application's user. It satisfies auth.Authenticatable.

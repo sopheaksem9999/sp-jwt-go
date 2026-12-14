@@ -10,10 +10,10 @@ import (
 
 	"go.laravel.com/db"
 
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/modules/sessions"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/sessions"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 const userType = "App\\Models\\User"

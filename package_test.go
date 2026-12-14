@@ -9,9 +9,9 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/config"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/envelope"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/envelope"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
 )
 
 const secret = "SECRETVALUE0123456789SECRETVALUE0123456789"

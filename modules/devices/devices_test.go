@@ -16,11 +16,11 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/modules/devices"
-	"github.com/sopheak/sp-jwt-go/token"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/devices"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 const (

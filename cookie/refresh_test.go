@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/cookie"
+	"github.com/sopheaksem9999/sp-jwt-go/cookie"
 )
 
 func settings() cookie.Settings {

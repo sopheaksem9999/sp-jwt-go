@@ -11,9 +11,9 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/handlers"
-	"github.com/sopheak/sp-jwt-go/modules/devices"
-	"github.com/sopheak/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/handlers"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/devices"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
 )
 
 // ErrDevicesDisabled means the devices module is not enabled.

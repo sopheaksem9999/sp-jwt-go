@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/modules/devices"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/devices"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // Device is the principal of a request authenticated by a device access token. It

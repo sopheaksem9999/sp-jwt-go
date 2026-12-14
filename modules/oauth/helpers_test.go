@@ -6,11 +6,11 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
-	"github.com/sopheak/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
 )
 
 const (

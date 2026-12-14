@@ -13,13 +13,13 @@ import (
 
 	"go.laravel.com/crypt"
 
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/modules/mfa"
-	"github.com/sopheak/sp-jwt-go/store"
-	"github.com/sopheak/sp-jwt-go/store/memory"
-	sqlstore "github.com/sopheak/sp-jwt-go/store/sql"
-	"github.com/sopheak/sp-jwt-go/token"
-	"github.com/sopheak/sp-jwt-go/totp"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/mfa"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/store/memory"
+	sqlstore "github.com/sopheaksem9999/sp-jwt-go/store/sql"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/totp"
 )
 
 const userType = "App\\Models\\User"

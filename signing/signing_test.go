@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
 )
 
 var now = time.Unix(1_765_335_600, 0)

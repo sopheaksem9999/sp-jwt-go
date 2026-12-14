@@ -1,6 +1,6 @@
 ---
 title: Releasing
-description: How sp-jwt-go is checked, versioned and tagged, and the open module path decision.
+description: How sp-jwt-go is checked, versioned and released by the release workflow.
 ---
 
 # Releasing
@@ -16,21 +16,19 @@ description: How sp-jwt-go is checked, versioned and tagged, and the open module
 
 ## Version and tag process
 
-A Go module version is a git tag (`vMAJOR.MINOR.PATCH`, or `-beta.N` for a pre-release). Follow the workspace release workflow:
+A Go module version is a git tag (`vMAJOR.MINOR.PATCH`, or `-beta.N` for a pre-release). The module path `github.com/sopheaksem9999/sp-jwt-go` matches the GitHub remote, so `go get github.com/sopheaksem9999/sp-jwt-go@vX.Y.Z` resolves a released tag.
+
+`.github/workflows/release.yml` creates the tags and releases:
+
+- On a push to `main` it runs gofmt, `go vet` and `go test -race`, then reads the version from the first `## [X.Y.Z]` heading in `CHANGELOG.md`, creates the tag `vX.Y.Z` and a GitHub Release whose notes are that changelog section. If the tag already exists it does nothing.
+- On a push to `develop` it creates a `vX.Y.Z-beta.N` pre-release.
+
+Release steps:
 
 1. Do the work on `develop`. Every behaviour change updates `CHANGELOG.md` under `## Unreleased`.
-2. To release, move the `Unreleased` entries under a new `## <version>` heading in `CHANGELOG.md` and commit that on `develop`. Run the checks above.
-3. Merge `develop` into `main` locally and push `main`. Never push a tag by hand, never move or delete a published tag, and never force-push.
-4. The tag `v<version>` is minted by automation, as in the sibling packages (CI creates the tag and the GitHub Release from the version and the changelog). This repository does not have that workflow yet: until it does, the owner creates the tag on the `main` commit. Add the workflow before the first release if you want it automated.
+2. Rename `## Unreleased` to `## [X.Y.Z] - <date>`, keep an empty `## Unreleased` above it, run the checks above and commit `chore(release): X.Y.Z`.
+3. Merge `develop` into `main` locally and push `main` (and `develop`). The workflow creates the tag and the release.
 
-Pre-releases are tagged from `develop` (`v<version>-beta.N`).
+Never create a tag by hand, never move or delete a published tag, and never force-push.
 
-## Open decision: module path
-
-The module path in `go.mod` is `github.com/sopheak/sp-jwt-go`, but the repository's remote is `github.com/sopheaksem9999/sp-jwt-go`. `go get github.com/sopheak/sp-jwt-go@vX.Y.Z` resolves the module through the path, so a tag pushed to the current remote cannot be fetched under the current module path. The owner must pick one before the first tag:
-
-- keep the module path and publish the repository under `github.com/sopheak/sp-jwt-go` (move or mirror the repository), or
-- change the module path in `go.mod` (and every import) to `github.com/sopheaksem9999/sp-jwt-go`, or
-- use a vanity import path that redirects to the repository.
-
-Nothing in this repository changes the module path until that decision is taken. Until then, consumers use a `replace` directive to a local checkout, as in [Getting started](./getting-started).
+To try an unreleased commit from a checkout, use a `replace` directive as in [Getting started](./getting-started).

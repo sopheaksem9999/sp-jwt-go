@@ -7,8 +7,8 @@ import (
 
 	"go.laravel.com/db"
 
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/modules/devices"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/devices"
 )
 
 func seedDevices(t *testing.T, a *testapp.DBApp, n int, lastSeenDaysAgo int) []string {

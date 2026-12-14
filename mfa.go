@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/crypt"
 
-	"github.com/sopheak/sp-jwt-go/modules/mfa"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/mfa"
 )
 
 // ErrMFADisabled means the MFA module is not enabled.

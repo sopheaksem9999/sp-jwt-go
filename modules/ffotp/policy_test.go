@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/modules/ffotp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/ffotp"
 )
 
 func TestParsePolicyReadsMaxAndDecaySecondsWithPHPClampsAndDefaults(t *testing.T) {

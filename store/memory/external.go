@@ -4,7 +4,7 @@ import (
 	"context"
 	"maps"
 
-	"github.com/sopheak/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
 )
 
 var _ store.ExternalIdentityStore = (*Store)(nil)

@@ -5,11 +5,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/modules/sessions"
-	"github.com/sopheak/sp-jwt-go/store"
-	"github.com/sopheak/sp-jwt-go/store/memory"
-	sqlstore "github.com/sopheak/sp-jwt-go/store/sql"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/sessions"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/store/memory"
+	sqlstore "github.com/sopheaksem9999/sp-jwt-go/store/sql"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // Tokens returns the token service, building it on first use (Register stays

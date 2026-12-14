@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/modules/ffotp"
-	"github.com/sopheak/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/ffotp"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
 )
 
 var sixDigits = regexp.MustCompile(`^[0-9]{6}$`)

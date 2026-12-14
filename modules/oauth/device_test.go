@@ -8,7 +8,7 @@ import (
 
 	"go.laravel.com/db"
 
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
 )
 
 var (

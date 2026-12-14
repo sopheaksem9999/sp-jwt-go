@@ -10,8 +10,8 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/handlers"
-	"github.com/sopheak/sp-jwt-go/modules/ffotp"
+	"github.com/sopheaksem9999/sp-jwt-go/handlers"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/ffotp"
 )
 
 // ErrFFOTPDisabled means the first-factor OTP module is not enabled.

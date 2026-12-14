@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/modules/mfa"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/mfa"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 func TestContextSerializesLikePHP(t *testing.T) {

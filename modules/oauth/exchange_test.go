@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
 )
 
 func exchangeRig(t *testing.T, env map[string]string) (*rig, *oauth.ClientSecret, *oauth.ClientSecret) {

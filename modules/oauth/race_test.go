@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
 )
 
 // fanOut runs fn(i) from n goroutines released together and counts the true results.

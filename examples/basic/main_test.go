@@ -10,8 +10,8 @@ import (
 	"go.laravel.com"
 	"go.laravel.com/config"
 
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // The example runs end to end over the in-process store: it issues a token pair

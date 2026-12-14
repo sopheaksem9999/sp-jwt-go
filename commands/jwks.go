@@ -10,7 +10,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
 )
 
 // JWKS prints or writes the public JWKS document (PHP: sp-jwt-auth:jwks).

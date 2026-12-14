@@ -7,10 +7,10 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/internal/args"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/modules/devices"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/args"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/devices"
 )
 
 func validEnv(t *testing.T) map[string]string {

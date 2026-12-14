@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/store"
-	"github.com/sopheak/sp-jwt-go/token"
-	"github.com/sopheak/sp-jwt-go/totp"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/totp"
 )
 
 // Enrolment is a started TOTP enrolment: show Secret / URI to the user once.

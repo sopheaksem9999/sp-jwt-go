@@ -1,0 +1,102 @@
+name: Release
+
+# Go modules are versioned by git tag alone. The version is the first `## [X.Y.Z]` heading
+# in CHANGELOG.md.
+# - Push to main: runs gofmt, vet and race tests, then creates tag vX.Y.Z and a GitHub Release
+#   with that changelog section as notes. Skipped when the tag already exists.
+# - Push to develop: creates a pre-release tag vX.Y.Z-beta.N (N = run number) when the
+#   changelog has a version heading, so a development build can be installed with go get.
+on:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Format, vet and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - name: go vet
+        run: go vet ./...
+      - name: Tests
+        run: go test -race -count=1 ./...
+
+  release:
+    name: Tag and publish
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Read version from CHANGELOG.md
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(grep -m1 -oE '^## \[?[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
+          if [ -z "$version" ]; then
+            echo "No '## [X.Y.Z]' heading in CHANGELOG.md; nothing to release."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Compute tag
+        if: steps.version.outputs.skip != 'true'
+        id: tag
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            tag="v${{ steps.version.outputs.version }}"
+            prerelease=false
+          else
+            tag="v${{ steps.version.outputs.version }}-beta.${GITHUB_RUN_NUMBER}"
+            prerelease=true
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "Tag $tag already exists; skipping."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Extract release notes
+        if: steps.version.outputs.skip != 'true' && steps.tag.outputs.exists != 'true'
+        run: |
+          set -euo pipefail
+          awk -v v="${{ steps.version.outputs.version }}" '
+            $0 ~ "^## \\[?" v "\\]?" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          test -s release-notes.md || echo "Release ${{ steps.tag.outputs.tag }}" > release-notes.md
+
+      - name: Create tag and GitHub Release
+        if: steps.version.outputs.skip != 'true' && steps.tag.outputs.exists != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${{ steps.tag.outputs.tag }}"
+          args=(--target "${GITHUB_SHA}" --title "$tag" --notes-file release-notes.md)
+          if [ "${{ steps.tag.outputs.prerelease }}" = "true" ]; then args+=(--prerelease); fi
+          gh release create "$tag" "${args[@]}"

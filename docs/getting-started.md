@@ -7,13 +7,13 @@ description: Install and wire the JWT package and request guard in a Laravel for
 
 ## Add the module
 
-Use Go 1.27 or later and an existing Laravel for Go application on `go.laravel.com v0.3.0`. Until a release is tagged, point your application at a local checkout.
+Use Go 1.27 or later and an existing Laravel for Go application on `go.laravel.com v0.3.0`. Install with `go get github.com/sopheaksem9999/sp-jwt-go` once a version is tagged. To try an unreleased commit from a checkout, point your application at it with a `replace` directive.
 
 ```go
 // go.mod of the host application
-require github.com/sopheak/sp-jwt-go v0.0.0
+require github.com/sopheaksem9999/sp-jwt-go v0.0.0
 
-replace github.com/sopheak/sp-jwt-go => ../sp-jwt-go
+replace github.com/sopheaksem9999/sp-jwt-go => ../sp-jwt-go
 ```
 
 The package uses the application's database connection (SQLite, PostgreSQL, or MySQL/MariaDB). There is no build tag or driver selection to make.
@@ -26,8 +26,8 @@ List the package in your application's options. Pass your app's `SubjectResolver
 import (
     "context"
 
-    spjwt "github.com/sopheak/sp-jwt-go"
-    "github.com/sopheak/sp-jwt-go/token"
+    spjwt "github.com/sopheaksem9999/sp-jwt-go"
+    "github.com/sopheaksem9999/sp-jwt-go/token"
     laravel "go.laravel.com"
     "go.laravel.com/config"
     "go.laravel.com/routing"

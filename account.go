@@ -4,8 +4,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/modules/account"
-	"github.com/sopheak/sp-jwt-go/modules/apikeys"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/account"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/apikeys"
 )
 
 // ErrAccountDisabled means the account security module is not enabled.

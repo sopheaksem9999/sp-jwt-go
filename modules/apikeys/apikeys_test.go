@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/modules/apikeys"
-	"github.com/sopheak/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/apikeys"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
 )
 
 func isInvalid(err error) bool { return errors.Is(err, apikeys.ErrInvalidKey) }

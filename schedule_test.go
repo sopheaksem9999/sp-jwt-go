@@ -7,7 +7,7 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
 )
 
 type listed struct {

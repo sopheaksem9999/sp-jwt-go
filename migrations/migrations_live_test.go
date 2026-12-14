@@ -13,7 +13,7 @@ import (
 
 	"go.laravel.com/db"
 
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
 )
 
 // The PHP-migrated snapshot tests run the contract owner's own migrations (projects/sp-jwt-auth, through

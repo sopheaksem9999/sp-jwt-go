@@ -18,6 +18,6 @@ This guide documents the development checkout. It targets Go 1.27+ and `go.larav
 | [Modules](./modules) | Choose options and switches and connect them to your app |
 | [Console commands](./console-commands) | Install, validate, rotate keys, and prune records |
 | [Differences from PHP](./differences-from-php) | Plan a migration and check client compatibility |
-| [Releasing](./release) | CI checks, the tag process and the open module path decision |
+| [Releasing](./release) | CI checks, the automated release workflow and the version and tag process |
 
 Your app owns user lookup, password validation, sign-in and registration routes, delivery, and business authorization.

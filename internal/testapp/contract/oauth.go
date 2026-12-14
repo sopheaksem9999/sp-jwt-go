@@ -7,8 +7,8 @@ package main
 import (
 	"context"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
 )
 
 // seedOAuth creates a confidential client (client credentials, authorization code, refresh,

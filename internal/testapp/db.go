@@ -14,15 +14,15 @@ import (
 	"go.laravel.com/eventtest"
 	"go.laravel.com/laraveltest"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/modules/account"
-	"github.com/sopheak/sp-jwt-go/modules/apikeys"
-	"github.com/sopheak/sp-jwt-go/modules/devices"
-	"github.com/sopheak/sp-jwt-go/modules/external"
-	"github.com/sopheak/sp-jwt-go/modules/mfa"
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
-	"github.com/sopheak/sp-jwt-go/modules/sessions"
-	"github.com/sopheak/sp-jwt-go/token"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/account"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/apikeys"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/devices"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/external"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/mfa"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/sessions"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // Kind names a database engine the store tests run against.

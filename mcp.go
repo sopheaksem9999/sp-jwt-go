@@ -3,8 +3,8 @@ package spjwt
 import (
 	"context"
 
-	"github.com/sopheak/sp-jwt-go/commands"
-	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/commands"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
 )
 
 // mcpHandler feeds the MCP tools: the validate report, the public JWKS and the safe (non-secret)

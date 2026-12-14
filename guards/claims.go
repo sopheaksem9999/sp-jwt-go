@@ -5,7 +5,7 @@ package guards
 import (
 	"context"
 
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 type claimsKey struct{}

@@ -6,11 +6,11 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/envelope"
-	"github.com/sopheak/sp-jwt-go/modules/account"
-	"github.com/sopheak/sp-jwt-go/modules/devices"
-	"github.com/sopheak/sp-jwt-go/modules/ffotp"
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
+	"github.com/sopheaksem9999/sp-jwt-go/envelope"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/account"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/devices"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/ffotp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
 )
 
 // Option configures the package. Options are applied on every Register to a

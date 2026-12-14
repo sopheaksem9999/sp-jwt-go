@@ -3,8 +3,8 @@ package interop_test
 import (
 	"strconv"
 
-	"github.com/sopheak/sp-jwt-go/modules/apikeys"
-	"github.com/sopheak/sp-jwt-go/modules/devices"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/apikeys"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/devices"
 )
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }

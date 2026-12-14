@@ -6,7 +6,7 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
 )
 
 // Open question (b): a PHP host that set SP_JWT_API_KEY_MAX_TTL_DAYS=0 (no cap; PHP then creates keys

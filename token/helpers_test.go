@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/signing"
-	"github.com/sopheak/sp-jwt-go/store"
-	"github.com/sopheak/sp-jwt-go/store/memory"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/store/memory"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 const hashKey = "unit-test-hash-key-0123456789abcdef"

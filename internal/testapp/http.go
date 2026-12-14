@@ -14,8 +14,8 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/routing"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/token"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // User is a minimal host user for guard tests.

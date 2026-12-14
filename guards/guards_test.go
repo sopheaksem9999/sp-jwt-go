@@ -8,9 +8,9 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/token"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 func routes(route *routing.Router, pkg *spjwt.Package) {

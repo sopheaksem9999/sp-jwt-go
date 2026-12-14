@@ -9,7 +9,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
 )
 
 // reserved are the claim names the package sets itself; custom claims named like

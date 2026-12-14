@@ -11,9 +11,9 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/event"
 
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/store"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // MaxSessions caps a listing.

@@ -5,7 +5,7 @@ import (
 
 	"go.laravel.com/date"
 
-	"github.com/sopheak/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
 )
 
 // pruneTokens is sp-jwt:prune (PHP PruneCommand). Refresh rows go first, then the access rows

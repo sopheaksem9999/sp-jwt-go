@@ -8,8 +8,8 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
 )
 
 func app(t *testing.T) *laraveltest.Client {

@@ -273,7 +273,7 @@ func (m *MCP) Run(ctx context.Context, c *console.Console) error {
 func buildVersion() string {
 	if bi, ok := debug.ReadBuildInfo(); ok {
 		for _, d := range bi.Deps {
-			if d.Path == "github.com/sopheak/sp-jwt-go" && d.Version != "" {
+			if d.Path == "github.com/sopheaksem9999/sp-jwt-go" && d.Version != "" {
 				return d.Version
 			}
 		}

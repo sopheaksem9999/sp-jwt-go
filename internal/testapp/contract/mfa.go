@@ -18,9 +18,9 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/handlers"
-	"github.com/sopheak/sp-jwt-go/modules/mfa"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/handlers"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/mfa"
 )
 
 // challengeStarter answers the login of a user that has a second factor.

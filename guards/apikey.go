@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/modules/apikeys"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/apikeys"
 )
 
 // MaxBearerBytes caps the Authorization header the API key guard looks at (16 KiB).

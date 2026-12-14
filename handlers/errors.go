@@ -11,7 +11,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/envelope"
+	"github.com/sopheaksem9999/sp-jwt-go/envelope"
 )
 
 // Errors renders the failures of the package routes. Every mode but the opt-in

@@ -8,7 +8,7 @@ import (
 
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
 )
 
 // Repository loads the key repository on first use.

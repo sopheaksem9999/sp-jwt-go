@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/sopheak/sp-jwt-go/commands"
-	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/commands"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
 )
 
 // Keys returns the key repository, loading the configured key files on first

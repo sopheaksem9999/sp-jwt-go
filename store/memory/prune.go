@@ -5,7 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
 )
 
 var _ store.TokenPruneStore = (*Store)(nil)

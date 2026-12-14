@@ -5,7 +5,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/sopheak/sp-jwt-go/commands"
+	"github.com/sopheaksem9999/sp-jwt-go/commands"
 )
 
 // validateReport runs every strict startup check plus the ones that touch the

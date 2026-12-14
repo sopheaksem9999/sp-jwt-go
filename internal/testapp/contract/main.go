@@ -36,11 +36,11 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/handlers"
-	"github.com/sopheak/sp-jwt-go/modules/apikeys"
-	"github.com/sopheak/sp-jwt-go/signing"
-	"github.com/sopheak/sp-jwt-go/token"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/handlers"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/apikeys"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 const (

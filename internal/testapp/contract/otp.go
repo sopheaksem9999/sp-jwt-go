@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 
-	"github.com/sopheak/sp-jwt-go/modules/ffotp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/ffotp"
 )
 
 // otpHost is the harness's first-factor user resolver: one seeded user answers to

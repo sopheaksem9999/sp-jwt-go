@@ -4,7 +4,7 @@ JWT authentication for [Laravel for Go](https://laravel.com/go/docs/installation
 
 It is the Go counterpart of [`sopheak/sp-jwt-auth`](https://packagist.org/packages/sopheak/sp-jwt-auth) and speaks the same wire contract, so the existing JS and Dart/Flutter client SDKs work against both backends.
 
-- **Module:** `github.com/sopheak/sp-jwt-go`
+- **Module:** `github.com/sopheaksem9999/sp-jwt-go`
 - **Repository:** [github.com/sopheaksem9999/sp-jwt-go](https://github.com/sopheaksem9999/sp-jwt-go)
 - **PHP package (contract owner):** [packagist.org/packages/sopheak/sp-jwt-auth](https://packagist.org/packages/sopheak/sp-jwt-auth)
 - **Rust counterpart:** [github.com/sopheaksem9999/sp-jwt-rust](https://github.com/sopheaksem9999/sp-jwt-rust)
@@ -21,15 +21,15 @@ It is the Go counterpart of [`sopheak/sp-jwt-auth`](https://packagist.org/packag
 ## Installation
 
 ```bash
-go get github.com/sopheak/sp-jwt-go
+go get github.com/sopheaksem9999/sp-jwt-go
 ```
 
-Until a release is tagged, use a local checkout with a `replace` directive in your application's `go.mod`:
+`go get` resolves a released version (a `vX.Y.Z` tag created by the release workflow). To try an unreleased commit from a checkout, use a `replace` directive in your application's `go.mod`:
 
 ```go
-require github.com/sopheak/sp-jwt-go v0.0.0
+require github.com/sopheaksem9999/sp-jwt-go v0.0.0
 
-replace github.com/sopheak/sp-jwt-go => ../sp-jwt-go
+replace github.com/sopheaksem9999/sp-jwt-go => ../sp-jwt-go
 ```
 
 The database is the application's own connection (SQLite, PostgreSQL, MySQL/MariaDB through Laravel for Go). The package ships PHP-named migrations that are no-ops on a database PHP already migrated.
@@ -61,8 +61,8 @@ List the package in your application's options and protect routes with `Authenti
 import (
     "context"
 
-    spjwt "github.com/sopheak/sp-jwt-go"
-    "github.com/sopheak/sp-jwt-go/token"
+    spjwt "github.com/sopheaksem9999/sp-jwt-go"
+    "github.com/sopheaksem9999/sp-jwt-go/token"
     laravel "go.laravel.com"
     "go.laravel.com/config"
     "go.laravel.com/routing"

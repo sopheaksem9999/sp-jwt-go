@@ -11,8 +11,8 @@ import (
 
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/envelope"
-	"github.com/sopheak/sp-jwt-go/modules/ffotp"
+	"github.com/sopheaksem9999/sp-jwt-go/envelope"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/ffotp"
 )
 
 // OTP serves POST {prefix}/{request,resend,resend-by-destination,verify} exactly

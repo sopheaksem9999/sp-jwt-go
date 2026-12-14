@@ -3,8 +3,8 @@ package account_test
 import (
 	"testing"
 
-	"github.com/sopheak/sp-jwt-go/modules/account"
-	"github.com/sopheak/sp-jwt-go/store/memory"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/account"
+	"github.com/sopheaksem9999/sp-jwt-go/store/memory"
 )
 
 func TestNewValidatesItsOptions(t *testing.T) {

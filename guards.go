@@ -7,8 +7,8 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/guards"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/guards"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // ErrNoSubjectResolver is returned (as a 500) by a guard whose package has no

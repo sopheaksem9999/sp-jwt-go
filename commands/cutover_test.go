@@ -15,10 +15,10 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	"github.com/sopheak/sp-jwt-go/commands"
-	"github.com/sopheak/sp-jwt-go/internal/args"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/commands"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/args"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 var allCommands = []string{"keys", "jwks", "validate", "prune", "prune-devices", "install", "setup", "mcp"}

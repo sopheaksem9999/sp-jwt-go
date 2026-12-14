@@ -12,7 +12,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
 )
 
 // OAuthPrincipal is the principal of a request authenticated by an OAuth server access token

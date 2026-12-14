@@ -8,8 +8,8 @@ import (
 
 	"go.laravel.com/config"
 
-	"github.com/sopheak/sp-jwt-go/envelope"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/envelope"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // Config holds the SP_JWT_* settings, read once from the environment. Secrets

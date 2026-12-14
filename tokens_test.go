@@ -5,9 +5,9 @@ import (
 
 	"go.laravel.com/laraveltest"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/token"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 func TestUnknownReuseModeAndIDTypeStopStartupNamingTheKey(t *testing.T) {

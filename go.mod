@@ -1,4 +1,4 @@
-module github.com/sopheak/sp-jwt-go
+module github.com/sopheaksem9999/sp-jwt-go
 
 go 1.27.5
 

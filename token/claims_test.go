@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 func payload(t testing.TB, jwt string) map[string]any {

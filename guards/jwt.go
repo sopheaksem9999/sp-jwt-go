@@ -8,7 +8,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // Finder loads the host user of a verified subject (spjwt.SubjectResolver).

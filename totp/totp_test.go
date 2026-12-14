@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sopheak/sp-jwt-go/totp"
+	"github.com/sopheaksem9999/sp-jwt-go/totp"
 )
 
 // RFC 4226 appendix D: secret "12345678901234567890", counters 0..9.
@@ -175,7 +175,7 @@ func TestPackageImportsNothingOutsideTheStandardLibrary(t *testing.T) {
 		t.Skipf("go list: %v", err)
 	}
 	for _, dep := range strings.Fields(string(out)) {
-		if dep != "github.com/sopheak/sp-jwt-go/totp" && strings.Contains(dep, ".") && strings.Contains(strings.SplitN(dep, "/", 2)[0], ".") {
+		if dep != "github.com/sopheaksem9999/sp-jwt-go/totp" && strings.Contains(dep, ".") && strings.Contains(strings.SplitN(dep, "/", 2)[0], ".") {
 			t.Errorf("totp depends on %s; it must be pure stdlib", dep)
 		}
 	}

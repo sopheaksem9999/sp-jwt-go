@@ -13,12 +13,12 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/migrations"
-	"github.com/sopheak/sp-jwt-go/modules/mfa"
-	"github.com/sopheak/sp-jwt-go/totp"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/migrations"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/mfa"
+	"github.com/sopheaksem9999/sp-jwt-go/totp"
 )
 
 const totpKey = "base64:6uesDkqWNsS2pqbI1JR0v+IkbQnO/MfooYdCeooAtgA=" // TEST-ONLY, the PHP fixture key

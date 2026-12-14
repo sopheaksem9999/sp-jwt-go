@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 func hmacHex(key, msg string) string {

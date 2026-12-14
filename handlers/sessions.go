@@ -7,8 +7,8 @@ import (
 
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/envelope"
-	"github.com/sopheak/sp-jwt-go/modules/sessions"
+	"github.com/sopheaksem9999/sp-jwt-go/envelope"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/sessions"
 )
 
 // Sessions serves GET/DELETE {prefix} (default auth/sessions),

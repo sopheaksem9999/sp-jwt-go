@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sopheak/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
 	"go.laravel.com/crypt"
 
-	"github.com/sopheak/sp-jwt-go/modules/mfa"
-	"github.com/sopheak/sp-jwt-go/store"
-	"github.com/sopheak/sp-jwt-go/token"
-	"github.com/sopheak/sp-jwt-go/totp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/mfa"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/totp"
 )
 
 func TestTotpEnrolConfirmAndRecoveryCodes(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
 )
 
 // OAuth serves the OAuth 2.0 routes of PHP's routes/oauth.php. Failures are RFC 6749 JSON

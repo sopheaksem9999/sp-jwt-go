@@ -17,7 +17,7 @@ import (
 
 	"go.laravel.com/console"
 
-	"github.com/sopheak/sp-jwt-go/signing"
+	"github.com/sopheaksem9999/sp-jwt-go/signing"
 )
 
 // Current describes the configured key setup, read lazily because Register

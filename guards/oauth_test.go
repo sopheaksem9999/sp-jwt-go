@@ -8,10 +8,10 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/guards"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/modules/oauth"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/guards"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/oauth"
 )
 
 func ok(*web.Request) *web.Response { return web.JSON(map[string]any{"ok": true}) }

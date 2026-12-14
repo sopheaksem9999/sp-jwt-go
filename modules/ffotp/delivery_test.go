@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sopheak/sp-jwt-go/events"
-	"github.com/sopheak/sp-jwt-go/modules/ffotp"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/ffotp"
 )
 
 // awareSender is a result-aware sender (PHP OtpDeliveryAwareSender): the broker

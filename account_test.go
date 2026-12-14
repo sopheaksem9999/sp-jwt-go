@@ -10,12 +10,12 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/schema"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/internal/testapp"
-	"github.com/sopheak/sp-jwt-go/migrations"
-	"github.com/sopheak/sp-jwt-go/modules/account"
-	"github.com/sopheak/sp-jwt-go/modules/apikeys"
-	"github.com/sopheak/sp-jwt-go/token"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/internal/testapp"
+	"github.com/sopheaksem9999/sp-jwt-go/migrations"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/account"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/apikeys"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 func TestAccountAndAPIKeysAreOffUnlessEnabled(t *testing.T) {

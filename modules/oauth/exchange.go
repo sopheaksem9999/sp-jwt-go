@@ -5,7 +5,7 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/sopheak/sp-jwt-go/events"
+	"github.com/sopheaksem9999/sp-jwt-go/events"
 )
 
 // tokenExchangeGrant is RFC 8693, access token to access token only: the scope can only

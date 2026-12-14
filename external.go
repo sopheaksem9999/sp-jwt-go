@@ -3,8 +3,8 @@ package spjwt
 import (
 	"errors"
 
-	"github.com/sopheak/sp-jwt-go/modules/external"
-	"github.com/sopheak/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/external"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
 )
 
 // ErrExternalDisabled means the external identities module is not enabled.

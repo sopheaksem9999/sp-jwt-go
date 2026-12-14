@@ -7,7 +7,7 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // Subject is the principal of package routes that need no host user type (the

@@ -11,10 +11,10 @@ import (
 	"go.laravel.com/rate"
 	"go.laravel.com/web"
 
-	"github.com/sopheak/sp-jwt-go/envelope"
-	"github.com/sopheak/sp-jwt-go/modules/devices"
-	"github.com/sopheak/sp-jwt-go/modules/ffotp"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/envelope"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/devices"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/ffotp"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // Devices serves POST {prefix}/devices and POST {prefix}/devices/token exactly as PHP's

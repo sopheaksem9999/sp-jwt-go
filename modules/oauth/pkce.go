@@ -5,7 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 
-	"github.com/sopheak/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
 )
 
 // S256Challenge is BASE64URL(SHA256(verifier)) without padding (RFC 7636 4.2).

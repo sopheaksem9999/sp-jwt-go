@@ -10,8 +10,8 @@ import (
 
 	"go.laravel.com/crypt"
 
-	"github.com/sopheak/sp-jwt-go/store"
-	"github.com/sopheak/sp-jwt-go/token"
+	"github.com/sopheaksem9999/sp-jwt-go/store"
+	"github.com/sopheaksem9999/sp-jwt-go/token"
 )
 
 // The golden PHP payload pin (laravel-go-compat.md section 2, item 2): the framework's

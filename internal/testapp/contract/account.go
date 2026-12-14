@@ -21,10 +21,10 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	spjwt "github.com/sopheak/sp-jwt-go"
-	"github.com/sopheak/sp-jwt-go/guards"
-	"github.com/sopheak/sp-jwt-go/handlers"
-	"github.com/sopheak/sp-jwt-go/modules/account"
+	spjwt "github.com/sopheaksem9999/sp-jwt-go"
+	"github.com/sopheaksem9999/sp-jwt-go/guards"
+	"github.com/sopheaksem9999/sp-jwt-go/handlers"
+	"github.com/sopheaksem9999/sp-jwt-go/modules/account"
 )
 
 // tokenCapture is the in-process delivery of reset and verification tokens: it remembers the
