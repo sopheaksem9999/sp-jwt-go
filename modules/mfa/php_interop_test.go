@@ -3,6 +3,7 @@ package mfa_test
 import (
 	"encoding/base64"
 	"encoding/json"
+	"os"
 	"os/exec"
 	"strings"
 	"testing"
@@ -63,6 +64,9 @@ func TestGoWrittenSecretDecryptsInPHP(t *testing.T) {
 	php, err := exec.LookPath("php")
 	if err != nil {
 		t.Skip("php is not installed")
+	}
+	if _, err := os.Stat("../../../sp-jwt-auth/vendor/autoload.php"); err != nil {
+		t.Skip("sp-jwt-auth/vendor is not installed (composer install): this direction was NOT run")
 	}
 	fx := loadFixture(t)
 	e := newEnv(t, "memory", "integer")
