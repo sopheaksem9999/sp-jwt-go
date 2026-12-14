@@ -53,14 +53,17 @@ function spjwt_php_app(): Illuminate\Foundation\Application
             Illuminate\Support\Facades\Facade::clearResolvedInstance('encrypter');
             $app['config']->set('database.default', 'spjwt');
             $app['config']->set('database.connections.spjwt', $conn);
-            $app['config']->set('sp-jwt-auth.id_type', $idType);
-            $app['config']->set('sp-jwt-auth.issuer', 'https://api.example.com');
-            $app['config']->set('sp-jwt-auth.audience', 'https://app.example.com');
-            $app['config']->set('sp-jwt-auth.algorithm', 'RS256');
-            $app['config']->set('sp-jwt-auth.keys.active_kid', 'php-rs256');
-            $app['config']->set('sp-jwt-auth.keys.items.php-rs256', ['state' => 'active', 'private_key' => $rsaPriv, 'public_key' => $rsaPub]);
-            $app['config']->set('sp-jwt-auth.hash_keys.active_id', 'default');
-            $app['config']->set('sp-jwt-auth.hash_keys.items.default', ['state' => 'active', 'key' => SPJWT_TEST_HASH_KEY]);
+            // the PHP package renamed its config key to sp-jwt (sp-jwt-auth is a fallback): set both
+            foreach (['sp-jwt', 'sp-jwt-auth'] as $ns) {
+                $app['config']->set($ns . '.id_type', $idType);
+                $app['config']->set($ns . '.issuer', 'https://api.example.com');
+                $app['config']->set($ns . '.audience', 'https://app.example.com');
+                $app['config']->set($ns . '.algorithm', 'RS256');
+                $app['config']->set($ns . '.keys.active_kid', 'php-rs256');
+                $app['config']->set($ns . '.keys.items.php-rs256', ['state' => 'active', 'private_key' => $rsaPriv, 'public_key' => $rsaPub]);
+                $app['config']->set($ns . '.hash_keys.active_id', 'default');
+                $app['config']->set($ns . '.hash_keys.items.default', ['state' => 'active', 'key' => SPJWT_TEST_HASH_KEY]);
+            }
     })($app);
     $app['db']->purge();
 
