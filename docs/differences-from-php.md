@@ -1,0 +1,39 @@
+---
+title: Differences from PHP
+description: What changes when an application moves from SP JWT Auth for PHP to Laravel for Go.
+---
+
+# Differences from PHP
+
+The Go package follows the PHP package's wire contract for shared flows. The same database, signing keys, and hash keys serve both implementations, and `migrate` is a no-op on a PHP-migrated database. When migrating an app, verify the routes and modules you use against your existing JavaScript, Dart, or Flutter clients.
+
+| Area | Laravel for Go wiring |
+| --- | --- |
+| Registration | Add `spjwt.New(...)` to `laravel.Options.Packages`. |
+| Auth guard | Attach `spjwt.AuthenticateJwt[U](pkg)` and read `r.User[U]()` in the route handler. |
+| Settings | Use environment variables; PHP config arrays become comma-separated variables (`SP_JWT_PREVIOUS_KEY_PATHS`, `SP_JWT_LEGACY_HASH_KEYS`, `SP_JWT_FFOTP_PURPOSES`, and others). |
+| Console | Run `sp-jwt:*` commands through the Go application; the PHP `sp-jwt-auth:*` names are aliases. |
+| User lookup | Implement `SubjectResolver[U]` and pass it with `WithSubjectResolver`. |
+| Optional modules | Enable the matching option or `SP_JWT_*_ENABLED` switch. |
+| Schedule | `SP_JWT_SCHEDULE_PRUNE` runs the prune commands daily when you want Go to schedule them (off by default, needs a shared `CACHE_STORE`). |
+
+## Client-visible differences
+
+| Area | Difference |
+| --- | --- |
+| OAuth refresh revoke | Revoking a refresh token verifies its secret and revokes its whole family and the paired access token. PHP revokes only that row. A client that revokes its refresh token and keeps using the access token is now refused. |
+| API keys | A PHP key row without expiry still validates. Creating a never-expiring key is refused unless `SP_JWT_API_KEY_ALLOW_NEVER_EXPIRES` is set, and `sp-jwt:validate` warns about it. Rotation refuses revoked, expired, or unknown keys. |
+| Sessions | The session id must be a lowercase canonical UUID (uppercase is `404`), and the list is capped at 500. |
+| First-factor OTP | A locked destination answers `429` until its code expires, and `Retry-After` seconds differ because the limiter is a token bucket. A failed delivery keeps its quota. |
+| Devices | Device tokens carry an extra `subject` claim that PHP ignores. Attestation fails closed and is capped at 8 KiB and 5 s. |
+| MySQL/MariaDB | Secret and id lookups are exact (binary); PHP follows the column collation. |
+
+## Not ported
+
+- OAuth consent repository and OAuth middlewares.
+- `SP_JWT_OAUTH_LEGACY_RESPONSES`.
+- First-factor OTP delivery events and policy arrays (the host binds a resolver and sender instead).
+
+Review your schema before pointing both implementations at the same database. On MySQL/MariaDB a Go-created database uses `datetime(6)` and `smallint unsigned` where PHP uses `timestamp` and `tinyint unsigned`; PHP reads both. Run [validation](./console-commands) in the target app before switching traffic.
+
+The full deviations table, the env mapping, and the cutover runbook live in the workspace compatibility notes at `docs/go/jwt-go/laravel-go-compat.md`. For Laravel PHP, see the [PHP guide](/getting-started/overview).
