@@ -406,3 +406,25 @@ func TestOTPBodyIsNotAlteredBeyondLaravelsInputMiddlewareAndIsSizeLimited(t *tes
 	big, _ := json.Marshal(map[string]any{"destination": strings.Repeat("a", 20000), "channel": "email", "purpose": "login"})
 	h.PostBody("/otp/request", "application/json", big).AssertStatus(413)
 }
+
+// awareMailbox is a result-aware sender (PHP OtpDeliveryAwareSender).
+type awareMailbox struct {
+	mailbox
+	result ffotp.DeliveryResult
+}
+
+func (m *awareMailbox) Deliver(_ context.Context, _, _, _ string) (ffotp.DeliveryResult, error) {
+	return m.result, nil
+}
+
+func TestOTPReportedDeliveryFailureIs502WithTheReasonAndNeverTheProviderReference(t *testing.T) {
+	box := &awareMailbox{result: ffotp.DeliveryResult{FailureReason: "gateway rejected", ProviderReference: "ref-9"}}
+	h := testapp.NewHTTP(t, otpEnv(), spjwt.WithOTPSender(box), spjwt.WithFirstFactorOTP(&otpHost{}))
+	res := h.PostJSON("/otp/request", req("u@example.test")).AssertStatus(502)
+	if res.Body != `{"message":"gateway rejected"}` || strings.Contains(res.Body, "ref-9") {
+		t.Fatalf("body = %s", res.Body)
+	}
+	// no challenge was kept: the cooldown is not armed, a retry works once the gateway does
+	box.result = ffotp.DeliveryResult{Successful: true, ProviderReference: "ref-10"}
+	h.PostJSON("/otp/request", req("u@example.test")).AssertStatus(202)
+}

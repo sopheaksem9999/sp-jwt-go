@@ -153,6 +153,7 @@ var channels = []string{"email", "sms"}
 func (o *OTP) fail(r *web.Request, err error) *web.Response {
 	var invalid *ffotp.InvalidError
 	var limited *ffotp.RateLimitedError
+	var undelivered *ffotp.DeliveryFailedError
 	switch {
 	case errors.Is(err, ffotp.ErrUnauthenticated):
 		return o.errs().Unauthenticated()
@@ -160,6 +161,8 @@ func (o *OTP) fail(r *web.Request, err error) *web.Response {
 		return o.errs().NotFound()
 	case errors.As(err, &invalid):
 		return o.errs().body(http.StatusUnprocessableEntity, invalid.Message, nil)
+	case errors.As(err, &undelivered):
+		return o.errs().body(http.StatusBadGateway, undelivered.Error(), nil)
 	case errors.As(err, &limited):
 		secs := max(1, int((limited.RetryAfter+time.Second-1)/time.Second)) // whole seconds, rounded up
 		return o.errs().body(http.StatusTooManyRequests, "Too many requests.", nil).WithHeader("Retry-After", strconv.Itoa(secs))

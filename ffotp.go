@@ -44,6 +44,12 @@ func (p *Package) FirstFactorOTP() (*ffotp.Broker, error) {
 	if err != nil {
 		return nil, err
 	}
+	limits, err := cfg.ffotpPolicies()
+	if err != nil {
+		return nil, err
+	}
+	limits.RequestPerDestination, limits.RequestPerIP, limits.VerifyPerIP = cfg.FFOTPLimitDest, cfg.FFOTPLimitIP, cfg.FFOTPLimitVerifyIP
+	limits.Window = time.Duration(cfg.FFOTPLimitDecayMin) * time.Minute
 	o := ffotp.Options{
 		Store: data, Hasher: hasher, Resolver: st.ffResolver, AppEnv: cfg.AppEnv,
 		Tokens: p.Tokens,
@@ -51,10 +57,7 @@ func (p *Package) FirstFactorOTP() (*ffotp.Broker, error) {
 		Cooldown: time.Duration(cfg.FFOTPCooldownSecs) * time.Second, Purposes: cfg.FFOTPPurposes,
 		RequestedTypes: cfg.FFOTPRequestedTypes, DefaultScopes: cfg.FFOTPDefaultScopes,
 		TestMode: cfg.FFOTPTestMode, TestCode: cfg.FFOTPTestCode, TestCodes: parseTestCodes(cfg.FFOTPTestCodes),
-		Limits: ffotp.Limits{
-			RequestPerDestination: cfg.FFOTPLimitDest, RequestPerIP: cfg.FFOTPLimitIP, VerifyPerIP: cfg.FFOTPLimitVerifyIP,
-			Window: time.Duration(cfg.FFOTPLimitDecayMin) * time.Minute,
-		},
+		Limits: limits,
 	}
 	if cfg.FFOTPCooldownSecs == 0 {
 		o.Cooldown = -1 // an explicit 0 means no cooldown
@@ -64,6 +67,30 @@ func (p *Package) FirstFactorOTP() (*ffotp.Broker, error) {
 	}
 	p.ffotp, err = ffotp.New(o)
 	return p.ffotp, err
+}
+
+// ffotpPolicies parses the four optional policy settings (PHP limits.send_per_destination,
+// send_per_ip, sms_per_project, verify_per_ip). The error names the key, never its value.
+func (c Config) ffotpPolicies() (ffotp.Limits, error) {
+	var l ffotp.Limits
+	var errs []error
+	for _, p := range []struct {
+		key, raw string
+		dst      **ffotp.Policy
+	}{
+		{"SP_JWT_FFOTP_POLICY_SEND_PER_DESTINATION", c.FFOTPPolicySendDest, &l.SendPerDestination},
+		{"SP_JWT_FFOTP_POLICY_SEND_PER_IP", c.FFOTPPolicySendIP, &l.SendPerIP},
+		{"SP_JWT_FFOTP_POLICY_SMS_PER_PROJECT", c.FFOTPPolicySMSProject, &l.SMSPerProject},
+		{"SP_JWT_FFOTP_POLICY_VERIFY_PER_IP", c.FFOTPPolicyVerifyIP, &l.VerifyPerIPPolicy},
+	} {
+		policy, err := ffotp.ParsePolicy(p.raw)
+		if err != nil {
+			errs = append(errs, errors.New("sp-jwt: "+p.key+" "+err.Error()))
+			continue
+		}
+		*p.dst = policy
+	}
+	return l, errors.Join(errs...)
 }
 
 // parseTestCodes reads "destination:code,destination:code" like PHP (split at the first colon).
@@ -124,6 +151,9 @@ func (c Config) validateFFOTP(hasResolver bool) error {
 		if v < 1 {
 			bad(key, "must be at least 1")
 		}
+	}
+	if _, err := c.ffotpPolicies(); err != nil {
+		errs = append(errs, err)
 	}
 	// A fixed code without the test mode would be a silent backdoor in production: refuse it.
 	if !c.FFOTPTestMode && c.FFOTPTestCode != "" {

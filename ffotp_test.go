@@ -205,3 +205,35 @@ func TestFirstFactorMigrationUsesThePHPNameAndTheSchemaAndIsANoOpOnAnExistingTab
 		t.Fatalf("rows after the re-run: %d, %v", n, err)
 	}
 }
+
+func TestFirstFactorPolicyEnvIsOffByDefaultAndStartupNamesABadKey(t *testing.T) {
+	cfg := spjwt.From(testapp.New(t, nil).Context()).Config()
+	if cfg.FFOTPPolicySendDest != "" || cfg.FFOTPPolicySendIP != "" || cfg.FFOTPPolicySMSProject != "" || cfg.FFOTPPolicyVerifyIP != "" {
+		t.Fatalf("policies are on by default: %+v", cfg)
+	}
+	sender := spjwt.WithOTPSender(&ffMailer{})
+	host := spjwt.WithFirstFactorOTP(ffHost{})
+	for _, key := range []string{
+		"SP_JWT_FFOTP_POLICY_SEND_PER_DESTINATION", "SP_JWT_FFOTP_POLICY_SEND_PER_IP",
+		"SP_JWT_FFOTP_POLICY_SMS_PER_PROJECT", "SP_JWT_FFOTP_POLICY_VERIFY_PER_IP",
+	} {
+		if err := start(with(ffOn(key, "30:3600")), sender, host); err != nil {
+			t.Fatalf("%s=30:3600: %v", key, err)
+		}
+		wantKey(t, start(with(ffOn(key, "many")), sender, host), key)
+	}
+}
+
+func TestFirstFactorPolicyEnvLimitsTheBrokerThroughThePackage(t *testing.T) {
+	a := testapp.NewDB(t, testapp.SQLite, ffOn("SP_JWT_FFOTP_POLICY_SEND_PER_DESTINATION", "1:3600"), spjwt.WithOTPSender(&ffMailer{}), spjwt.WithFirstFactorOTP(ffHost{}))
+	broker, err := spjwt.From(a.Context()).FirstFactorOTP()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := broker.Request(a.Context(), ffotp.Email("p@example.test"), "login", "", "198.51.100.1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := broker.Request(a.Context(), ffotp.Email("p@example.test"), "login", "", "198.51.100.2"); err == nil {
+		t.Fatal("the second request passed a 1-per-hour destination policy")
+	}
+}

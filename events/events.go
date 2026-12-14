@@ -113,6 +113,31 @@ type (
 	FirstFactorOtpExpired  struct{ OTPID string }
 )
 
+// OtpDeliveryResult is the outcome a result-aware sender reported (PHP OtpDeliveryResult).
+// FailureReason of a sender that raised is the error's Go type, never its text: messages
+// routinely carry gateway URLs and credentials, and these events are meant to be logged.
+type OtpDeliveryResult struct {
+	Successful        bool
+	ProviderReference string
+	FailureReason     string
+}
+
+// OtpCodeSent is dispatched after a first-factor code was delivered (PHP OtpCodeSent).
+// Delivery is nil for a plain sender, whose outcome is unknowable. It carries ids, the
+// channel and the provider's result only: never the code or the destination. It is not
+// dispatched in test mode, where nothing is delivered.
+type OtpCodeSent struct {
+	OTPID, ChallengeID, Channel string
+	Delivery                    *OtpDeliveryResult
+}
+
+// OtpDeliveryFailed is dispatched when delivery was reported unsuccessful or the sender
+// raised (PHP OtpDeliveryFailed); the challenge was rolled back. Same payload rules as OtpCodeSent.
+type OtpDeliveryFailed struct {
+	OTPID, ChallengeID, Channel string
+	Result                      OtpDeliveryResult
+}
+
 // Account security events (PHP EmailVerificationTokenCreated, EmailVerificationSent,
 // EmailVerified, PasswordResetTokenCreated, PasswordResetSent, PasswordResetTokenConsumed).
 // They carry ids only: never the token, its secret, a hash or the e-mail address.

@@ -45,6 +45,35 @@ type Sender interface {
 	Send(ctx context.Context, destination, channel, code string) error
 }
 
+// DeliveryResult is what a DeliveryAwareSender reports (PHP OtpDeliveryResult). A zero
+// value is a failure with no reason.
+type DeliveryResult struct {
+	Successful        bool
+	ProviderReference string
+	FailureReason     string
+}
+
+// DeliveryAwareSender is the result-aware counterpart of Sender (PHP
+// OtpDeliveryAwareSender). A sender that also implements it is called through Deliver
+// instead of Send. An unsuccessful result rolls the challenge back and answers 502; a
+// returned error is treated as a raising sender and propagates unchanged.
+type DeliveryAwareSender interface {
+	Sender
+	Deliver(ctx context.Context, destination, channel, code string) (DeliveryResult, error)
+}
+
+// DeliveryFailedError is a reported delivery failure (PHP OtpDeliveryFailedException):
+// a 502 whose body message is FailureReason. ProviderReference is for events and logs,
+// never for the response.
+type DeliveryFailedError struct{ FailureReason, ProviderReference string }
+
+func (e *DeliveryFailedError) Error() string {
+	if e.FailureReason == "" {
+		return "OTP delivery failed."
+	}
+	return e.FailureReason
+}
+
 // Options configure a Broker; they mirror first_factor_otp.* of the PHP config.
 type Options struct {
 	Store    store.FFOTPStore
@@ -251,7 +280,7 @@ func (b *Broker) issue(ctx context.Context, d Destination, purpose, requestedTyp
 		return nil, err
 	}
 	if fixed == "" && b.o.Sender != nil {
-		if err := b.o.Sender.Send(ctx, d.Normalized, d.Channel, code); err != nil {
+		if err := b.deliver(ctx, rec, d, code); err != nil {
 			// The old code stays valid and no row is left to consume the cooldown.
 			_ = b.o.Store.DeleteFFOTP(context.WithoutCancel(ctx), rec.ID)
 			return nil, err
@@ -268,6 +297,38 @@ func (b *Broker) issue(ctx context.Context, d Destination, purpose, requestedTyp
 		return nil, err
 	}
 	return &Dispatch{OTPID: rec.ID, Destination: d, ExpiresIn: b.o.TTL}, nil
+}
+
+// deliver hands the code to the sender and reports the outcome as events (PHP
+// ResolvesOtpSender): OtpCodeSent on success, OtpDeliveryFailed when the result is
+// unsuccessful or the sender raised. The caller rolls the row back on an error.
+func (b *Broker) deliver(ctx context.Context, rec store.FFOTPRecord, d Destination, code string) error {
+	failed := func(r events.OtpDeliveryResult) {
+		_ = b.o.Dispatch(context.WithoutCancel(ctx), events.OtpDeliveryFailed{OTPID: rec.ID, ChallengeID: rec.ID, Channel: d.Channel, Result: r})
+	}
+	var result *DeliveryResult
+	if aware, ok := b.o.Sender.(DeliveryAwareSender); ok {
+		r, err := aware.Deliver(ctx, d.Normalized, d.Channel, code)
+		if err != nil {
+			failed(events.OtpDeliveryResult{FailureReason: fmt.Sprintf("%T", err)})
+			return err
+		}
+		result = &r
+	} else if err := b.o.Sender.Send(ctx, d.Normalized, d.Channel, code); err != nil {
+		failed(events.OtpDeliveryResult{FailureReason: fmt.Sprintf("%T", err)})
+		return err
+	}
+	sent := events.OtpCodeSent{OTPID: rec.ID, ChallengeID: rec.ID, Channel: d.Channel}
+	if result != nil {
+		out := events.OtpDeliveryResult{Successful: result.Successful, ProviderReference: result.ProviderReference, FailureReason: result.FailureReason}
+		if !result.Successful {
+			failed(out)
+			return &DeliveryFailedError{FailureReason: result.FailureReason, ProviderReference: result.ProviderReference}
+		}
+		sent.Delivery = &out
+	}
+	_ = b.o.Dispatch(ctx, sent)
+	return nil
 }
 
 // Resend sends a new code for the destination of an earlier one (the earlier code

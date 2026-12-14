@@ -78,20 +78,26 @@ type Config struct {
 	TOTPLockoutMin    int    // SP_JWT_TOTP_LOCKOUT_MINUTES
 	TOTPRecoveryCodes int    // SP_JWT_TOTP_RECOVERY_CODES
 
-	FFOTPEnabled          bool     // SP_JWT_FFOTP_ENABLED
-	FFOTPTestMode         bool     // SP_JWT_FFOTP_TEST_MODE
-	FFOTPResponseEnvelope string   // SP_JWT_FFOTP_RESPONSE_ENVELOPE
-	FFOTPPrefix           string   // SP_JWT_FFOTP_ROUTE_PREFIX, default otp
-	FFOTPDigits           int      // SP_JWT_FFOTP_DIGITS
-	FFOTPTTLMin           int      // SP_JWT_FFOTP_TTL_MINUTES
-	FFOTPMaxAttempts      int      // SP_JWT_FFOTP_MAX_ATTEMPTS
-	FFOTPCooldownSecs     int      // SP_JWT_FFOTP_RESEND_COOLDOWN_SECONDS
-	FFOTPTestCode         string   // SP_JWT_FFOTP_TEST_CODE (secret-ish; only with test mode)
-	FFOTPTestCodes        string   // SP_JWT_FFOTP_TEST_CODES: destination:code,... (only with test mode)
-	FFOTPLimitDest        int      // SP_JWT_FFOTP_LIMIT_REQUEST_DESTINATION
-	FFOTPLimitIP          int      // SP_JWT_FFOTP_LIMIT_REQUEST_IP
-	FFOTPLimitVerifyIP    int      // SP_JWT_FFOTP_LIMIT_VERIFY_IP
-	FFOTPLimitDecayMin    int      // SP_JWT_FFOTP_LIMIT_DECAY_MINUTES
+	FFOTPEnabled          bool   // SP_JWT_FFOTP_ENABLED
+	FFOTPTestMode         bool   // SP_JWT_FFOTP_TEST_MODE
+	FFOTPResponseEnvelope string // SP_JWT_FFOTP_RESPONSE_ENVELOPE
+	FFOTPPrefix           string // SP_JWT_FFOTP_ROUTE_PREFIX, default otp
+	FFOTPDigits           int    // SP_JWT_FFOTP_DIGITS
+	FFOTPTTLMin           int    // SP_JWT_FFOTP_TTL_MINUTES
+	FFOTPMaxAttempts      int    // SP_JWT_FFOTP_MAX_ATTEMPTS
+	FFOTPCooldownSecs     int    // SP_JWT_FFOTP_RESEND_COOLDOWN_SECONDS
+	FFOTPTestCode         string // SP_JWT_FFOTP_TEST_CODE (secret-ish; only with test mode)
+	FFOTPTestCodes        string // SP_JWT_FFOTP_TEST_CODES: destination:code,... (only with test mode)
+	FFOTPLimitDest        int    // SP_JWT_FFOTP_LIMIT_REQUEST_DESTINATION
+	FFOTPLimitIP          int    // SP_JWT_FFOTP_LIMIT_REQUEST_IP
+	FFOTPLimitVerifyIP    int    // SP_JWT_FFOTP_LIMIT_VERIFY_IP
+	FFOTPLimitDecayMin    int    // SP_JWT_FFOTP_LIMIT_DECAY_MINUTES
+	// Go envs for the PHP limits.send_per_destination, send_per_ip, sms_per_project and
+	// verify_per_ip policy arrays, each "max_attempts:decay_seconds"; empty = off.
+	FFOTPPolicySendDest   string   // SP_JWT_FFOTP_POLICY_SEND_PER_DESTINATION
+	FFOTPPolicySendIP     string   // SP_JWT_FFOTP_POLICY_SEND_PER_IP
+	FFOTPPolicySMSProject string   // SP_JWT_FFOTP_POLICY_SMS_PER_PROJECT
+	FFOTPPolicyVerifyIP   string   // SP_JWT_FFOTP_POLICY_VERIFY_PER_IP
 	FFOTPDefaultScopes    []string // SP_JWT_FFOTP_DEFAULT_SCOPES (Go env; PHP config array), default *
 	FFOTPPurposes         []string // SP_JWT_FFOTP_PURPOSES (Go env), empty = any
 	FFOTPRequestedTypes   []string // SP_JWT_FFOTP_REQUESTED_TYPES (Go env), empty = any
@@ -234,6 +240,10 @@ func ReadConfig(env *config.Env) Config {
 		FFOTPLimitIP:          env.Int("SP_JWT_FFOTP_LIMIT_REQUEST_IP", 20),
 		FFOTPLimitVerifyIP:    env.Int("SP_JWT_FFOTP_LIMIT_VERIFY_IP", 30),
 		FFOTPLimitDecayMin:    env.Int("SP_JWT_FFOTP_LIMIT_DECAY_MINUTES", 60),
+		FFOTPPolicySendDest:   strings.TrimSpace(env.String("SP_JWT_FFOTP_POLICY_SEND_PER_DESTINATION", "")),
+		FFOTPPolicySendIP:     strings.TrimSpace(env.String("SP_JWT_FFOTP_POLICY_SEND_PER_IP", "")),
+		FFOTPPolicySMSProject: strings.TrimSpace(env.String("SP_JWT_FFOTP_POLICY_SMS_PER_PROJECT", "")),
+		FFOTPPolicyVerifyIP:   strings.TrimSpace(env.String("SP_JWT_FFOTP_POLICY_VERIFY_PER_IP", "")),
 		FFOTPDefaultScopes:    env.List("SP_JWT_FFOTP_DEFAULT_SCOPES"),
 		FFOTPPurposes:         env.List("SP_JWT_FFOTP_PURPOSES"),
 		FFOTPRequestedTypes:   env.List("SP_JWT_FFOTP_REQUESTED_TYPES"),

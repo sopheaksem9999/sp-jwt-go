@@ -25,6 +25,7 @@ The Go package follows the PHP package's wire contract for shared flows. The sam
 | JS client OTP wrong code | The PHP package and this port answer `401` for a wrong first-factor OTP code; the JS client maps `422` to `invalid_code`. The client needs a one-line upstream change (see the workspace compat notes); the contract gate keeps this as a known item. |
 | API keys | A PHP key row without expiry still validates. Creating a never-expiring key is refused unless `SP_JWT_API_KEY_ALLOW_NEVER_EXPIRES` is set, and `sp-jwt:validate` warns about it. Rotation refuses revoked, expired, or unknown keys. |
 | Sessions | The session id must be a lowercase canonical UUID (uppercase is `404`), and the list is capped at 500. |
+| First-factor OTP policies | The PHP `limits.*` policy arrays are read from `SP_JWT_FFOTP_POLICY_*` variables (`max_attempts:decay_seconds`), see [Configuration](./configuration). The MFA OTP broker does not dispatch `OtpCodeSent` or `OtpDeliveryFailed` yet. |
 | First-factor OTP | A locked destination answers `429` until its code expires, and `Retry-After` seconds differ because the limiter is a token bucket. A failed delivery keeps its quota. |
 | Devices | Device tokens carry an extra `subject` claim that PHP ignores. Attestation fails closed and is capped at 8 KiB and 5 s. |
 | MySQL/MariaDB | Secret and id lookups are exact (binary); PHP follows the column collation. |

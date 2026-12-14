@@ -24,6 +24,21 @@ The package reads the application's environment into `Config` when it registers.
 
 Set signing and hash keys through your deployment's secret configuration. Keep database timestamps in UTC when sharing JWT tables with the PHP package. Retired keys go in `SP_JWT_PREVIOUS_KIDS` with `SP_JWT_PREVIOUS_KEY_PATHS` (`kid=public-key-path,...`); leaked keys go in `SP_JWT_COMPROMISED_KIDS`. For key rotation and JWKS inspection, see [Console commands](./console-commands).
 
+## First-factor OTP
+
+The routes need `SP_JWT_FFOTP_ENABLED=true`, `WithFirstFactorOTP(resolver)` and `WithOTPSender(sender)`. Names and defaults match PHP: `SP_JWT_FFOTP_ROUTE_PREFIX` (`otp`), `_DIGITS` (6), `_TTL_MINUTES` (5), `_MAX_ATTEMPTS` (5), `_RESEND_COOLDOWN_SECONDS` (60), `_LIMIT_REQUEST_DESTINATION` (5), `_LIMIT_REQUEST_IP` (20), `_LIMIT_VERIFY_IP` (30), `_LIMIT_DECAY_MINUTES` (60).
+
+PHP's independent rate policies (`limits.send_per_destination`, `send_per_ip`, `sms_per_project`, `verify_per_ip`) are config arrays there. Go reads each from one variable, `max_attempts:decay_seconds` (the decay is optional and defaults to 60; both are at least 1). An unset variable keeps the legacy count and shared window, and `sms_per_project` stays off.
+
+| Setting | Bucket |
+| --- | --- |
+| `SP_JWT_FFOTP_POLICY_SEND_PER_DESTINATION` | Sends to one destination and channel. |
+| `SP_JWT_FFOTP_POLICY_SEND_PER_IP` | Sends from one client address (IPv6 by `/64`). |
+| `SP_JWT_FFOTP_POLICY_SMS_PER_PROJECT` | All SMS sends of the application, whoever asks. |
+| `SP_JWT_FFOTP_POLICY_VERIFY_PER_IP` | Verifications from one client address. |
+
+A malformed value stops startup naming the key. A sender that also implements `ffotp.DeliveryAwareSender` (`Deliver(ctx, destination, channel, code) (ffotp.DeliveryResult, error)`) is called through `Deliver`: an unsuccessful result removes the challenge, dispatches `OtpDeliveryFailed` and answers `502` with `{"message": failure_reason}`. A plain `Send` that returns an error does the same rollback and dispatch, and the error answers `500`. A delivery that worked dispatches `OtpCodeSent` (its `Delivery` is nil for a plain sender). Both events carry ids, the channel and the provider result only, never the code; for a sender that raised, the failure reason is the error's Go type, not its text. Test mode delivers nothing and dispatches neither.
+
 ## OAuth server
 
 | Setting | Default | Effect |
