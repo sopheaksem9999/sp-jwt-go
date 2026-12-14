@@ -265,14 +265,15 @@ func rewrite(lines []string, rules []typeDifference) []string {
 //
 //   - MySQL/MariaDB: PHP's timestamp()/nullableTimestamps() columns are `timestamp`; the framework schema builder
 //     creates `datetime(6)`. Both hold the UTC text Go writes; datetime has no 2038 limit and no session-zone conversion.
-//   - MySQL/MariaDB: PHP's unsignedTinyInteger attempts columns are `tinyint(3) unsigned`; the builder has no tinyint, so Go
-//     creates `smallint(5) unsigned` (the 1..255 range is enforced in Go).
+//
+// The first-factor OTP attempts columns (unsignedTinyInteger) now match exactly: the builder's TinyInteger().Unsigned() is
+// `tinyint(3) unsigned` on MariaDB, so no rewrite is needed (SPAPI-162). `timestamp` stays the only documented difference
+// because the v0.3.0 schema builder maps Timestamp and DateTime to `datetime` on MySQL/MariaDB and has no raw column type.
 func knownTypeDifferences(kind testapp.Kind) []typeDifference {
 	if kind != testapp.MySQL {
 		return nil
 	}
 	return []typeDifference{
 		{php: " timestamp null=", golang: " datetime(6) null="},
-		{php: " tinyint(3) unsigned null=", golang: " smallint(5) unsigned null="},
 	}
 }

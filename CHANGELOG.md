@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Migrations (SPAPI-162): on MySQL/MariaDB the first-factor OTP `attempts` and `max_attempts` columns are now `tinyint unsigned` like PHP (they were `smallint unsigned`). `timestamp` columns remain `datetime(6)`: the v0.3.0 schema builder compiles `Timestamp` to `datetime` and offers no raw column type. Databases PHP created are untouched (guarded migrations).
+
 - OAuth refresh revocation now matches PHP by default (SPAPI-162): revoking a refresh token revokes that one row and replaying a retired refresh token is `invalid_grant` with no side effects. The earlier stricter behaviour (whole token family and paired access token revoked, `OAuthRefreshReuseDetected` dispatched) is opt-in with `SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY=true` (default `false`). Rotation stays single-winner in both modes.
 
 - Cutover (Task 11, SPAPI-142): external identities (`modules/external`, `WithExternalIdentities`, `Package.ExternalIdentities()`, ids-only `ExternalIdentityResolved` event, provider tokens encrypted with the framework `crypt` and `APP_KEY`), the `sp-jwt:install`, `sp-jwt:setup`, `sp-jwt:prune` and `sp-jwt:mcp` commands, all 12 PHP-named migrations (`migrations.All(idType)`, guarded so they change nothing on a PHP-migrated database), the optional daily prune schedule (`SP_JWT_SCHEDULE_PRUNE`, default `false`), PHP interop tests (Go and PHP verify each other's JWTs and hashed secrets), live migration snapshot tests, and the PHP to Go cutover runbook in the workspace docs. Every command is also registered under its PHP name `sp-jwt-auth:*`.

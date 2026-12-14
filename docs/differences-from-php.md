@@ -34,6 +34,6 @@ The Go package follows the PHP package's wire contract for shared flows. The sam
 - `SP_JWT_OAUTH_LEGACY_RESPONSES`.
 - First-factor OTP delivery events and policy arrays (the host binds a resolver and sender instead).
 
-Review your schema before pointing both implementations at the same database. On MySQL/MariaDB a Go-created database uses `datetime(6)` and `smallint unsigned` where PHP uses `timestamp` and `tinyint unsigned`; PHP reads both. Run [validation](./console-commands) in the target app before switching traffic.
+Review your schema before pointing both implementations at the same database. On MySQL/MariaDB a Go-created database uses `datetime(6)` where PHP uses `timestamp` (the framework schema builder cannot create `timestamp`); every other column type matches. PHP reads both. Run [validation](./console-commands) in the target app before switching traffic.
 
 The full deviations table, the env mapping, and the cutover runbook live in the workspace compatibility notes at `docs/go/jwt-go/laravel-go-compat.md`. For Laravel PHP, see the [PHP guide](/getting-started/overview).
