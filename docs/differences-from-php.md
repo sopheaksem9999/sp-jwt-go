@@ -22,6 +22,7 @@ The Go package follows the PHP package's wire contract for shared flows. The sam
 | Area | Difference |
 | --- | --- |
 | OAuth refresh revoke | Same as PHP by default: revoking a refresh token revokes that one row, and a replayed retired token is just `invalid_grant`. The revoke also verifies the refresh token secret (PHP matches the public id alone). Set `SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY=true` to opt in to family revocation: revoke and replay then revoke the whole grant and the paired access token. |
+| JS client OTP wrong code | The PHP package and this port answer `401` for a wrong first-factor OTP code; the JS client maps `422` to `invalid_code`. The client needs a one-line upstream change (see the workspace compat notes); the contract gate keeps this as a known item. |
 | API keys | A PHP key row without expiry still validates. Creating a never-expiring key is refused unless `SP_JWT_API_KEY_ALLOW_NEVER_EXPIRES` is set, and `sp-jwt:validate` warns about it. Rotation refuses revoked, expired, or unknown keys. |
 | Sessions | The session id must be a lowercase canonical UUID (uppercase is `404`), and the list is capped at 500. |
 | First-factor OTP | A locked destination answers `429` until its code expires, and `Retry-After` seconds differ because the limiter is a token bucket. A failed delivery keeps its quota. |
