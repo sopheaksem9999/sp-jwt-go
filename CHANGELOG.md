@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 
 - OAuth for MCP connectors (SPAPI-175), all off by default: RFC 8414 metadata (`SP_JWT_OAUTH_AUTHORIZATION_ENDPOINT`), RFC 7591 client registration (`SP_JWT_OAUTH_DCR_*`), RFC 8707 resource binding (`SP_JWT_OAUTH_RESOURCES`, `SP_JWT_OAUTH_REQUIRE_RESOURCE`; `Principal.Resource`) and `SP_JWT_OAUTH_ACCEPT_UNLISTED_SCOPES`.
