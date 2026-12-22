@@ -46,6 +46,25 @@ A malformed value stops startup naming the key. A sender that also implements `f
 | `SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY` | `false` | Default (like PHP): revoking a refresh token revokes only that row, and replaying a retired refresh token answers `invalid_grant` without revoking anything. Set `true` for the stricter mode: revoking a refresh token, or replaying a retired one with its valid secret, revokes the whole grant (every refresh and access token of its family) and dispatches `OAuthRefreshReuseDetected`. |
 | `SP_JWT_OAUTH_LEGACY_RESPONSES` | `false` | Keeps the pre-0.1.25 PHP response shapes while clients migrate. Failures become framework bodies: `401 {"message"}` for invalid client, invalid grant, access denied, pending, slow down and expired token, `500 {"message":"Server Error"}` for unsupported grant type, invalid scope, invalid request and a malformed token (no `WWW-Authenticate`). Introspection answers the camelCase members `active, clientId, userType, userId, grantType, scopes, claims, tokenId, expiresAt` (an ISO date) instead of RFC 7662. Client authentication stays required. |
 
+### MCP connectors
+
+All off by default. They let OAuth clients that register themselves, such as MCP connectors, use this server.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `SP_JWT_OAUTH_AUTHORIZATION_ENDPOINT` | unset | URL of your consent page. Set it to serve the RFC 8414 metadata at `/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration`. |
+| `SP_JWT_OAUTH_DCR_ENABLED` | `false` | Serve RFC 7591 registration at `POST /{prefix}/register`. An anonymous caller gets a public PKCE client with the authorization code and refresh grants. |
+| `SP_JWT_OAUTH_DCR_ALLOWED_SCOPES` | empty | Comma-separated. The most a registered client can be granted. |
+| `SP_JWT_OAUTH_DCR_ALLOWED_REDIRECT_HOSTS` | empty | Comma-separated. Empty allows any HTTPS or loopback redirect URI. |
+| `SP_JWT_OAUTH_DCR_RATE_LIMIT_PER_MINUTE` | `10` | Registrations per client address. Needs a shared `CACHE_STORE` when more than one instance runs. |
+| `SP_JWT_OAUTH_RESOURCES` | empty | Comma-separated RFC 8707 resource URIs that tokens may be bound to. |
+| `SP_JWT_OAUTH_REQUIRE_RESOURCE` | `false` | Every grant must name a resource. |
+| `SP_JWT_OAUTH_ACCEPT_UNLISTED_SCOPES` | `false` | Ignore requested scopes, instead of refusing them, for a client that lists none. |
+
+Resource binding needs the `2026_12_22_000001_add_resource_to_sp_oauth_tables` migration: run `migrate` before setting either resource variable. While both are unset, `resource` is ignored and the column is not written.
+
+Your consent page must carry `resource` from the authorization request into `AuthorizationParams.Resource`. A resource server compares `Principal.Resource` with its own URI.
+
 ## Refresh and JWKS
 
 | Setting | Default | Effect |

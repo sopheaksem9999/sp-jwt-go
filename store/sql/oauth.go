@@ -71,6 +71,7 @@ type oauthCodeRow struct {
 	RevokedAt           *time.Time `db:"revoked_at"`
 	ExpiresAt           time.Time  `db:"expires_at"`
 	CreatedAt           *time.Time `db:"created_at"`
+	Resource            *string    `db:"resource"`
 }
 
 func (r oauthCodeRow) record() *store.OAuthAuthCodeRecord {
@@ -80,7 +81,7 @@ func (r oauthCodeRow) record() *store.OAuthAuthCodeRecord {
 	}
 	return &store.OAuthAuthCodeRecord{
 		ID: r.ID, ClientID: r.ClientID, UserType: r.UserType, UserID: r.UserID, CodeHash: r.CodeHash, HashKeyID: str(r.HashKeyID),
-		RedirectURI: r.RedirectURI, Scopes: decodeScopes(r.Scopes), Claims: decodeClaims(r.Claims), CodeChallenge: str(r.CodeChallenge),
+		RedirectURI: r.RedirectURI, Resource: str(r.Resource), Scopes: decodeScopes(r.Scopes), Claims: decodeClaims(r.Claims), CodeChallenge: str(r.CodeChallenge),
 		CodeChallengeMethod: str(r.CodeChallengeMethod), RevokedAt: utc(r.RevokedAt), ExpiresAt: r.ExpiresAt.UTC(), CreatedAt: created,
 	}
 }
@@ -100,6 +101,7 @@ type oauthAccessRow struct {
 	RevokedAt  *time.Time `db:"revoked_at"`
 	ExpiresAt  time.Time  `db:"expires_at"`
 	CreatedAt  *time.Time `db:"created_at"`
+	Resource   *string    `db:"resource"`
 }
 
 func (r oauthAccessRow) record() *store.OAuthAccessRecord {
@@ -109,7 +111,7 @@ func (r oauthAccessRow) record() *store.OAuthAccessRecord {
 	}
 	return &store.OAuthAccessRecord{
 		ID: r.ID, ClientID: r.ClientID, UserType: str(r.UserType), UserID: str(r.UserID), GrantType: r.GrantType, PublicID: r.PublicID,
-		SecretHash: r.SecretHash, HashKeyID: str(r.HashKeyID), Scopes: decodeScopes(r.Scopes), Claims: decodeClaims(r.Claims),
+		SecretHash: r.SecretHash, HashKeyID: str(r.HashKeyID), Resource: str(r.Resource), Scopes: decodeScopes(r.Scopes), Claims: decodeClaims(r.Claims),
 		LastUsedAt: utc(r.LastUsedAt), RevokedAt: utc(r.RevokedAt), ExpiresAt: r.ExpiresAt.UTC(), CreatedAt: created,
 	}
 }
@@ -128,6 +130,7 @@ type oauthRefreshRow struct {
 	RevokedAt     *time.Time `db:"revoked_at"`
 	ExpiresAt     time.Time  `db:"expires_at"`
 	CreatedAt     *time.Time `db:"created_at"`
+	Resource      *string    `db:"resource"`
 }
 
 func (r oauthRefreshRow) record() *store.OAuthRefreshRecord {
@@ -137,7 +140,7 @@ func (r oauthRefreshRow) record() *store.OAuthRefreshRecord {
 	}
 	return &store.OAuthRefreshRecord{
 		ID: r.ID, AccessTokenID: r.AccessTokenID, ClientID: r.ClientID, UserType: str(r.UserType), UserID: str(r.UserID), PublicID: r.PublicID,
-		SecretHash: r.SecretHash, HashKeyID: str(r.HashKeyID), Scopes: decodeScopes(r.Scopes), Claims: decodeClaims(r.Claims),
+		SecretHash: r.SecretHash, HashKeyID: str(r.HashKeyID), Resource: str(r.Resource), Scopes: decodeScopes(r.Scopes), Claims: decodeClaims(r.Claims),
 		RevokedAt: utc(r.RevokedAt), ExpiresAt: r.ExpiresAt.UTC(), CreatedAt: created,
 	}
 }
@@ -272,12 +275,13 @@ func (s *Store) InsertOAuthAuthCode(ctx context.Context, r store.OAuthAuthCodeRe
 	if err != nil {
 		return err
 	}
-	return db.Table(oauthCodes).Insert(ctx, db.Values{
+	values := bind(db.Values{
 		"id": uuidv(d, r.ID), "client_id": uuidv(d, r.ClientID), "user_type": r.UserType, "user_id": s.userIDv(d, r.UserID),
 		"code_hash": r.CodeHash, "hash_key_id": nz(r.HashKeyID), "redirect_uri": r.RedirectURI, "scopes": scopes, "claims": claims,
 		"code_challenge": nz(r.CodeChallenge), "code_challenge_method": nz(r.CodeChallengeMethod),
 		"expires_at": tsv(d, r.ExpiresAt), "created_at": tsv(d, r.CreatedAt), "updated_at": tsv(d, r.CreatedAt),
-	})
+	}, r.Resource)
+	return db.Table(oauthCodes).Insert(ctx, values)
 }
 
 // FindLiveOAuthAuthCode implements store.OAuthStore.
@@ -321,11 +325,12 @@ func (s *Store) InsertOAuthAccess(ctx context.Context, r store.OAuthAccessRecord
 	if err != nil {
 		return err
 	}
-	err = db.Table(oauthAccess).Insert(ctx, db.Values{
+	values := bind(db.Values{
 		"id": uuidv(d, r.ID), "client_id": uuidv(d, r.ClientID), "user_type": nz(r.UserType), "user_id": s.userOrNil(d, r.UserID),
 		"grant_type": r.GrantType, "public_id": r.PublicID, "secret_hash": r.SecretHash, "hash_key_id": nz(r.HashKeyID),
 		"scopes": scopes, "claims": claims, "expires_at": tsv(d, r.ExpiresAt), "created_at": tsv(d, r.CreatedAt), "updated_at": tsv(d, r.CreatedAt),
-	})
+	}, r.Resource)
+	err = db.Table(oauthAccess).Insert(ctx, values)
 	if db.IsUniqueViolation(err) {
 		return store.ErrDuplicate
 	}
@@ -380,11 +385,12 @@ func (s *Store) InsertOAuthRefresh(ctx context.Context, r store.OAuthRefreshReco
 	if err != nil {
 		return err
 	}
-	err = db.Table(oauthRefresh).Insert(ctx, db.Values{
+	values := bind(db.Values{
 		"id": uuidv(d, r.ID), "access_token_id": uuidv(d, r.AccessTokenID), "client_id": uuidv(d, r.ClientID), "user_type": nz(r.UserType),
 		"user_id": s.userOrNil(d, r.UserID), "public_id": r.PublicID, "secret_hash": r.SecretHash, "hash_key_id": nz(r.HashKeyID),
 		"scopes": scopes, "claims": claims, "expires_at": tsv(d, r.ExpiresAt), "created_at": tsv(d, r.CreatedAt), "updated_at": tsv(d, r.CreatedAt),
-	})
+	}, r.Resource)
+	err = db.Table(oauthRefresh).Insert(ctx, values)
 	if db.IsUniqueViolation(err) {
 		return store.ErrDuplicate
 	}
@@ -546,4 +552,13 @@ func (s *Store) CountLiveOAuth(ctx context.Context, clientID string, now time.Ti
 	}
 	n.AuthCodes, err = live(oauthCodes).WhereRaw("expires_at > "+tsExpr(d), now.UTC().Format(tsLayout)).Count(ctx)
 	return n, err
+}
+
+// bind adds the resource column only to a bound row: an application that has not run the
+// migration keeps working while it uses no resource indicators.
+func bind(values db.Values, resource string) db.Values {
+	if resource != "" {
+		values["resource"] = resource
+	}
+	return values
 }

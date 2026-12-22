@@ -79,7 +79,7 @@ func legacyFail(r *web.Request, err error) *web.Response {
 	var oe *oauth.Error
 	if errors.As(err, &oe) {
 		switch {
-		case oe.Code == "invalid_request", oe.Code == "invalid_scope", oe.Code == "unsupported_grant_type", oe.Description == oauth.MalformedTokenMessage:
+		case oe.Code == "invalid_request", oe.Code == "invalid_scope", oe.Code == "invalid_target", oe.Code == "unsupported_grant_type", oe.Description == oauth.MalformedTokenMessage:
 			return oauthJSON(http.StatusInternalServerError, ordered(kv{"message", "Server Error"}))
 		default:
 			return oauthJSON(http.StatusUnauthorized, ordered(kv{"message", oe.Description}))
@@ -125,6 +125,7 @@ type oauthBody struct {
 	DeviceCode         any `json:"device_code"`
 	Token              any `json:"token"`
 	TokenTypeHint      any `json:"token_type_hint"`
+	Resource           any `json:"resource"`
 }
 
 func s(v any) string { x, _ := v.(string); return x }
@@ -144,7 +145,7 @@ func readOAuth(r *web.Request) (oauth.Credentials, oauth.Params, oauthBody, erro
 	for k, v := range map[string]any{
 		"grant_type": b.GrantType, "code": b.Code, "redirect_uri": b.RedirectURI, "code_verifier": b.CodeVerifier, "refresh_token": b.RefreshToken,
 		"scope": b.Scope, "subject_token": b.SubjectToken, "subject_token_type": b.SubjectTokenType, "requested_token_type": b.RequestedTokenType,
-		"device_code": b.DeviceCode,
+		"device_code": b.DeviceCode, "resource": b.Resource,
 	} {
 		p[k] = s(v)
 	}

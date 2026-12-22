@@ -13,12 +13,13 @@ const (
 	OAuthAuthCodesIndexName  = "2026_10_26_000001_add_sp_oauth_auth_codes_active_index"
 	OAuthExchangeClientsName = "2026_11_30_000002_add_exchange_subject_clients_to_sp_oauth_clients"
 	OAuthDeviceCodesName     = "2026_11_30_000003_create_sp_oauth_device_codes_table"
+	OAuthResourceName        = "2026_12_22_000001_add_resource_to_sp_oauth_tables"
 )
 
 // oauthAuthCodesActiveIndex is the PHP index name, also created concurrently by hand on big tables.
 const oauthAuthCodesActiveIndex = "sp_oauth_auth_codes_active_index"
 
-// OAuth returns the four OAuth migrations under their PHP names. Each is guarded with
+// OAuth returns the five OAuth migrations under their PHP names. Each is guarded with
 // schema.Has*: on a database PHP created they change nothing, whatever order they run in.
 // idType is SP_JWT_ID_TYPE (the type of user_id).
 func OAuth(idType string) []db.Migration {
@@ -70,7 +71,30 @@ func OAuth(idType string) []db.Migration {
 				t.Index("expires_at").Name("sp_oauth_device_codes_expiry_index")
 			})
 		}},
+		{Name: OAuthResourceName, Run: addResourceColumns},
 	}
+}
+
+// addResourceColumns adds the RFC 8707 resource a code or token was issued for.
+func addResourceColumns(ctx context.Context) error {
+	for _, table := range []string{"sp_oauth_auth_codes", "sp_oauth_access_tokens", "sp_oauth_refresh_tokens"} {
+		if has, err := schema.HasTable(ctx, table); err != nil {
+			return err
+		} else if !has {
+			continue
+		}
+		if has, err := schema.HasColumn(ctx, table, "resource"); err != nil {
+			return err
+		} else if has {
+			continue
+		}
+		if err := schema.Alter(ctx, table, func(t *schema.Blueprint) {
+			t.String("resource").Length(2048).Nullable()
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func userIDNullable(t *schema.Blueprint, idType string) {

@@ -40,8 +40,8 @@ func TestAllHasExactlyThePHPMigrationNamesInPHPOrder(t *testing.T) {
 			t.Fatalf("idType %s: migrations.All names differ from sp-jwt-auth/database/migrations\n got: %v\nwant: %v", idType, got, want)
 		}
 	}
-	if len(want) != 12 {
-		t.Fatalf("expected 12 PHP migrations, found %d: update the port", len(want))
+	if len(want) != 13 {
+		t.Fatalf("expected 13 PHP migrations, found %d: update the port", len(want))
 	}
 }
 
