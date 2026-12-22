@@ -88,12 +88,19 @@ type Options struct {
 	// RevokeFamily is the opt-in stricter mode (SP_JWT_OAUTH_REFRESH_REVOKE_FAMILY): revoking a
 	// refresh token, or replaying a retired one, revokes the whole grant (every refresh and access
 	// row of its family). Off by default: like PHP, only the presented row is affected.
-	RevokeFamily       bool
-	OwnerClaims        bool
-	TokenExchange      bool
-	TokenExchangeDepth int // 1..5, default 2
-	Device             DeviceOptions
-	LastUsedInterval   time.Duration
+	RevokeFamily bool
+	// Resources are the RFC 8707 resource URIs tokens may be bound to; with RequireResource a
+	// grant must name one. Both empty: the parameter is ignored.
+	Resources       []string
+	RequireResource bool
+	// AcceptUnlistedScopes ignores requested scopes, instead of refusing them, for a client
+	// that lists none.
+	AcceptUnlistedScopes bool
+	OwnerClaims          bool
+	TokenExchange        bool
+	TokenExchangeDepth   int // 1..5, default 2
+	Device               DeviceOptions
+	LastUsedInterval     time.Duration
 
 	// Consents records remembered consents; nil uses the default repository over Store.
 	Consents ConsentRepository
@@ -247,8 +254,12 @@ func parseScopes(scope string) []string {
 }
 
 // scopesForClient checks every scope against the client's allowed scopes and removes duplicates.
-func scopesForClient(c *store.OAuthClientRecord, scopes []string) ([]string, error) {
+func (s *Service) scopesForClient(c *store.OAuthClientRecord, scopes []string) ([]string, error) {
 	out := make([]string, 0, len(scopes))
+	// Connectors send scopes such as `openid` that a server without scopes has never heard of.
+	if s.o.AcceptUnlistedScopes && len(c.AllowedScopes) == 0 {
+		return out, nil
+	}
 	for _, sc := range scopes {
 		if sc == "" || !slices.Contains(c.AllowedScopes, sc) {
 			return nil, invalidScope("OAuth scope is not allowed for this client.")
@@ -315,7 +326,7 @@ func expiresIn(now, at time.Time) int { return max(0, int(at.Sub(now).Seconds())
 type userRef struct{ Type, ID string }
 
 // issueAccess stores one access token and returns it with its record.
-func (s *Service) issueAccess(ctx context.Context, c *store.OAuthClientRecord, grant string, scopes []string, claims map[string]any, u userRef, notAfter *time.Time) (string, *store.OAuthAccessRecord, error) {
+func (s *Service) issueAccess(ctx context.Context, c *store.OAuthClientRecord, grant string, scopes []string, claims map[string]any, u userRef, notAfter *time.Time, resource string) (string, *store.OAuthAccessRecord, error) {
 	now := s.now(ctx)
 	publicID, secret, tok, err := opaque("spoat")
 	if err != nil {
@@ -328,7 +339,7 @@ func (s *Service) issueAccess(ctx context.Context, c *store.OAuthClientRecord, g
 	}
 	rec := store.OAuthAccessRecord{
 		ID: token.NewUUID(), ClientID: c.ID, UserType: u.Type, UserID: u.ID, GrantType: grant, PublicID: publicID,
-		SecretHash: h.Hash, HashKeyID: h.KeyID, Scopes: slices.Clone(scopes), Claims: claims, ExpiresAt: exp, CreatedAt: now,
+		SecretHash: h.Hash, HashKeyID: h.KeyID, Scopes: slices.Clone(scopes), Claims: claims, ExpiresAt: exp, CreatedAt: now, Resource: resource,
 	}
 	if err := s.o.Store.InsertOAuthAccess(ctx, rec); err != nil {
 		return "", nil, err
@@ -341,7 +352,7 @@ func (s *Service) issueAccess(ctx context.Context, c *store.OAuthClientRecord, g
 
 // issuePair issues an access token and, when the client may use refresh tokens, a refresh
 // token. claims is copied; family ties this pair to the grant it came from (a new one when empty).
-func (s *Service) issuePair(ctx context.Context, c *store.OAuthClientRecord, grant string, scopes []string, claims map[string]any, u userRef, family string) (*TokenResponse, error) {
+func (s *Service) issuePair(ctx context.Context, c *store.OAuthClientRecord, grant string, scopes []string, claims map[string]any, u userRef, family, resource string) (*TokenResponse, error) {
 	now := s.now(ctx)
 	claims = maps2(claims)
 	withRefresh := slices.Contains(c.AllowedGrants, GrantRefreshToken)
@@ -351,7 +362,7 @@ func (s *Service) issuePair(ctx context.Context, c *store.OAuthClientRecord, gra
 		}
 		claims[store.FamilyClaim] = family
 	}
-	accessTok, access, err := s.issueAccess(ctx, c, grant, scopes, claims, u, nil)
+	accessTok, access, err := s.issueAccess(ctx, c, grant, scopes, claims, u, nil, resource)
 	if err != nil {
 		return nil, err
 	}
@@ -367,7 +378,7 @@ func (s *Service) issuePair(ctx context.Context, c *store.OAuthClientRecord, gra
 	err = s.o.Store.InsertOAuthRefresh(ctx, store.OAuthRefreshRecord{
 		ID: token.NewUUID(), AccessTokenID: access.ID, ClientID: c.ID, UserType: u.Type, UserID: u.ID, PublicID: publicID,
 		SecretHash: h.Hash, HashKeyID: h.KeyID, Scopes: slices.Clone(scopes), Claims: claims,
-		ExpiresAt: now.Add(s.o.RefreshTTL), CreatedAt: now,
+		ExpiresAt: now.Add(s.o.RefreshTTL), CreatedAt: now, Resource: resource,
 	})
 	res.RefreshToken = tok
 	return res, err
@@ -387,7 +398,11 @@ func (s *Service) clientCredentialsGrant(ctx context.Context, c Credentials, p P
 	if err != nil {
 		return nil, err
 	}
-	scopes, err := scopesForClient(client, parseScopes(p.Get("scope")))
+	scopes, err := s.scopesForClient(client, parseScopes(p.Get("scope")))
+	if err != nil {
+		return nil, err
+	}
+	resource, err := s.resolveResource(p.Get("resource"))
 	if err != nil {
 		return nil, err
 	}
@@ -398,7 +413,7 @@ func (s *Service) clientCredentialsGrant(ctx context.Context, c Credentials, p P
 	now := s.now(ctx)
 	var res *TokenResponse
 	err = s.o.Store.Atomically(ctx, func(ctx context.Context) error {
-		tok, access, err := s.issueAccess(ctx, client, GrantClientCredentials, scopes, claims, userRef{}, nil)
+		tok, access, err := s.issueAccess(ctx, client, GrantClientCredentials, scopes, claims, userRef{}, nil, resource)
 		if err != nil {
 			return err
 		}
@@ -415,6 +430,9 @@ type Principal struct {
 	Claims                                map[string]any
 	TokenID                               string
 	ExpiresAt                             time.Time
+	// Resource is the RFC 8707 resource the token was issued for ("" when unbound); a
+	// resource server compares it with its own URI.
+	Resource string
 }
 
 // ValidateResourceToken verifies an access token for a resource server. It returns
@@ -449,7 +467,7 @@ func (s *Service) ValidateResourceToken(ctx context.Context, tok string) (*Princ
 	}
 	return &Principal{
 		ClientID: rec.ClientID, UserType: rec.UserType, UserID: rec.UserID, GrantType: rec.GrantType, Scopes: slices.Clone(rec.Scopes),
-		Claims: stripFamily(rec.Claims), TokenID: rec.ID, ExpiresAt: rec.ExpiresAt,
+		Claims: stripFamily(rec.Claims), TokenID: rec.ID, ExpiresAt: rec.ExpiresAt, Resource: rec.Resource,
 	}, nil
 }
 
@@ -585,7 +603,11 @@ func (s *Service) refreshTokenGrant(ctx context.Context, c Credentials, p Params
 			return invalidGrant("OAuth refresh token is invalid.")
 		}
 		won := false
+		resource := rec.Resource
 		if rec.RevokedAt == nil && now.Before(rec.ExpiresAt) {
+			if resource, err = s.inheritResource(rec.Resource, p.Get("resource")); err != nil {
+				return err
+			}
 			if won, err = s.o.Store.ClaimOAuthRefresh(ctx, rec.ID, now); err != nil {
 				return err
 			}
@@ -600,7 +622,7 @@ func (s *Service) refreshTokenGrant(ctx context.Context, c Credentials, p Params
 			reuse = rec.ID
 			return s.revokeGrant(ctx, rec, now) // committed with the refusal below
 		}
-		res, err = s.issuePair(ctx, client, GrantRefreshToken, rec.Scopes, rec.Claims, userRef{rec.UserType, rec.UserID}, familyOf(rec.Claims))
+		res, err = s.issuePair(ctx, client, GrantRefreshToken, rec.Scopes, rec.Claims, userRef{rec.UserType, rec.UserID}, familyOf(rec.Claims), resource)
 		return err
 	})
 	if err != nil {

@@ -84,7 +84,7 @@ func (s *Service) DeviceAuthorization(ctx context.Context, c Credentials, p Para
 	if err != nil {
 		return nil, err
 	}
-	scopes, err := scopesForClient(client, parseScopes(p.Get("scope")))
+	scopes, err := s.scopesForClient(client, parseScopes(p.Get("scope")))
 	if err != nil {
 		return nil, err
 	}
@@ -291,6 +291,11 @@ func (s *Service) deviceCodeGrant(ctx context.Context, c Credentials, p Params) 
 		s.o.Hasher.DummyVerify()
 		return nil, invalidGrant("The device code is invalid.")
 	}
+	// Checked before the transaction, so a refused resource does not consume the approval.
+	resource, err := s.resolveResource(p.Get("resource"))
+	if err != nil {
+		return nil, err
+	}
 	var res *TokenResponse
 	var outcome *Error
 	err = s.o.Store.Atomically(ctx, func(ctx context.Context) error {
@@ -335,7 +340,7 @@ func (s *Service) deviceCodeGrant(ctx context.Context, c Credentials, p Params) 
 				outcome = invalidGrant("The device code is invalid.")
 				return nil
 			}
-			res, err = s.issuePair(ctx, client, GrantDeviceCode, rec.Scopes, nil, userRef{rec.UserType, rec.UserID}, "")
+			res, err = s.issuePair(ctx, client, GrantDeviceCode, rec.Scopes, nil, userRef{rec.UserType, rec.UserID}, "", resource)
 			return err
 		default:
 			if err := s.o.Store.PollOAuthDeviceCode(ctx, rec.ID, 0, now); err != nil {

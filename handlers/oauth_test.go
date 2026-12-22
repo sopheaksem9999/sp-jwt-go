@@ -316,6 +316,16 @@ func TestOAuthLegacyErrorsAreFrameworkBodies(t *testing.T) {
 	}
 }
 
+// PHP's OAuthInvalidTargetException is an InvalidArgumentException.
+func TestOAuthLegacyInvalidTargetIsAServerError(t *testing.T) {
+	h, svc := oaApp(t, oaEnv("SP_JWT_OAUTH_LEGACY_RESPONSES", "true", "SP_JWT_OAUTH_REQUIRE_RESOURCE", "true"))
+	c := oaClient(t, h, svc, true, "client_credentials")
+	res := oaForm(h, "/oauth/token", c, "grant_type", "client_credentials").AssertStatus(500)
+	if body(res)["message"] != "Server Error" {
+		t.Fatalf("%s", res.Body)
+	}
+}
+
 func TestOAuthLegacyIntrospectionIsThePHPDTOArray(t *testing.T) {
 	h, svc := oaApp(t, oaEnv("SP_JWT_OAUTH_LEGACY_RESPONSES", "true"))
 	c := oaClient(t, h, svc, true, "client_credentials")

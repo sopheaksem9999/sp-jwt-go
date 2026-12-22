@@ -24,6 +24,8 @@ type OAuthPrincipal struct {
 	Claims                                map[string]any
 	TokenID                               string
 	ExpiresAt                             time.Time
+	// Resource is the RFC 8707 resource the token was issued for, "" when unbound.
+	Resource string
 }
 
 // AuthIdentifier implements auth.Authenticatable (the access token's row id).
@@ -103,7 +105,7 @@ func authenticateOAuth(r *web.Request, svc func() (*oauth.Service, error), h *oa
 	}
 	principal := OAuthPrincipal{
 		ClientID: p.ClientID, UserType: p.UserType, UserID: p.UserID, GrantType: p.GrantType,
-		Scopes: p.Scopes, Claims: p.Claims, TokenID: p.TokenID, ExpiresAt: p.ExpiresAt,
+		Scopes: p.Scopes, Claims: p.Claims, TokenID: p.TokenID, ExpiresAt: p.ExpiresAt, Resource: p.Resource,
 	}
 	h.principal = &principal
 	return &principal, nil

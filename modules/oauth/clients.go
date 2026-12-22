@@ -168,6 +168,7 @@ type Consent struct {
 type AuthorizationParams struct {
 	ResponseType, ClientID, RedirectURI, Scope, State string
 	CodeChallenge, CodeChallengeMethod                string
+	Resource                                          string // RFC 8707
 }
 
 // AuthorizationRequest is a validated authorization request.
@@ -177,6 +178,8 @@ type AuthorizationRequest struct {
 	Scopes                             []string
 	State                              string
 	CodeChallenge, CodeChallengeMethod string
+	// Resource is what the tokens will be bound to; keep it across the consent page.
+	Resource string
 }
 
 // AuthorizationCode is an approved request: Code is shown once.
@@ -223,11 +226,15 @@ func (s *Service) ValidateAuthorizationRequest(ctx context.Context, p Authorizat
 	if method != "" && method != "S256" && (s.o.PKCEStrict || method != "plain") {
 		return nil, invalidRequest("OAuth PKCE code challenge method is invalid.")
 	}
-	scopes, err := scopesForClient(rec, parseScopes(p.Scope))
+	scopes, err := s.scopesForClient(rec, parseScopes(p.Scope))
 	if err != nil {
 		return nil, err
 	}
-	return &AuthorizationRequest{Client: clientOf(rec), RedirectURI: p.RedirectURI, Scopes: scopes, State: p.State, CodeChallenge: p.CodeChallenge, CodeChallengeMethod: method}, nil
+	resource, err := s.resolveResource(p.Resource)
+	if err != nil {
+		return nil, err
+	}
+	return &AuthorizationRequest{Client: clientOf(rec), RedirectURI: p.RedirectURI, Scopes: scopes, State: p.State, CodeChallenge: p.CodeChallenge, CodeChallengeMethod: method, Resource: resource}, nil
 }
 
 // ApproveAuthorizationRequest stores an authorization code for the user. The code is returned
@@ -252,7 +259,12 @@ func (s *Service) ApproveAuthorizationRequest(ctx context.Context, r *Authorizat
 			claims[k] = v
 		}
 	}
-	scopes, err := scopesForClient(rec, want)
+	scopes, err := s.scopesForClient(rec, want)
+	if err != nil {
+		return nil, err
+	}
+	// A host may rebuild the request from its consent form, so the resource is checked again.
+	resource, err := s.resolveResource(r.Resource)
 	if err != nil {
 		return nil, err
 	}
@@ -266,7 +278,7 @@ func (s *Service) ApproveAuthorizationRequest(ctx context.Context, r *Authorizat
 	row := store.OAuthAuthCodeRecord{
 		ID: token.NewUUID(), ClientID: rec.ID, UserType: u.Type, UserID: u.ID, CodeHash: h.Hash, HashKeyID: h.KeyID, RedirectURI: r.RedirectURI,
 		Scopes: scopes, Claims: claims, CodeChallenge: r.CodeChallenge, CodeChallengeMethod: r.CodeChallengeMethod,
-		ExpiresAt: now.Add(s.o.AuthCodeTTL), CreatedAt: now,
+		ExpiresAt: now.Add(s.o.AuthCodeTTL), CreatedAt: now, Resource: resource,
 	}
 	if err := s.o.Store.InsertOAuthAuthCode(ctx, row); err != nil {
 		return nil, err
@@ -324,6 +336,10 @@ func (s *Service) authorizationCodeGrant(ctx context.Context, c Credentials, p P
 			rec.RedirectURI != p.Get("redirect_uri") || !s.validPKCE(rec, p.Get("code_verifier")) {
 			return invalidGrant("OAuth authorization code is invalid.")
 		}
+		resource, err := s.inheritResource(rec.Resource, p.Get("resource"))
+		if err != nil {
+			return err
+		}
 		won, err := s.o.Store.ClaimOAuthAuthCode(ctx, rec.ID, now)
 		if err != nil {
 			return err
@@ -331,7 +347,7 @@ func (s *Service) authorizationCodeGrant(ctx context.Context, c Credentials, p P
 		if !won {
 			return invalidGrant("OAuth authorization code is invalid.")
 		}
-		res, err = s.issuePair(ctx, client, GrantAuthorizationCode, rec.Scopes, rec.Claims, userRef{rec.UserType, rec.UserID}, "")
+		res, err = s.issuePair(ctx, client, GrantAuthorizationCode, rec.Scopes, rec.Claims, userRef{rec.UserType, rec.UserID}, "", resource)
 		return err
 	})
 	return res, err

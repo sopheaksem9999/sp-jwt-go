@@ -155,6 +155,15 @@ type Config struct {
 	Store         string // SP_JWT_STORE: database|memory
 	SchedulePrune bool   // SP_JWT_SCHEDULE_PRUNE (Go extension, default false)
 	CacheStore    string // CACHE_STORE (framework setting, default memory): read to warn that the schedule needs a shared store
+	// What MCP connectors need; all off by default.
+	OAuthAuthorizationEndpoint string   // SP_JWT_OAUTH_AUTHORIZATION_ENDPOINT: the host's consent page; serves the RFC 8414 metadata
+	OAuthDCREnabled            bool     // SP_JWT_OAUTH_DCR_ENABLED
+	OAuthDCRRedirectHosts      []string // SP_JWT_OAUTH_DCR_ALLOWED_REDIRECT_HOSTS, comma separated
+	OAuthDCRScopes             []string // SP_JWT_OAUTH_DCR_ALLOWED_SCOPES, comma separated
+	OAuthDCRRate               int      // SP_JWT_OAUTH_DCR_RATE_LIMIT_PER_MINUTE, default 10
+	OAuthResources             []string // SP_JWT_OAUTH_RESOURCES, comma separated
+	OAuthRequireResource       bool     // SP_JWT_OAUTH_REQUIRE_RESOURCE
+	OAuthAcceptUnlistedScopes  bool     // SP_JWT_OAUTH_ACCEPT_UNLISTED_SCOPES
 }
 
 // ReadConfig reads the settings from env. It does not validate; see Validate.
@@ -294,6 +303,15 @@ func ReadConfig(env *config.Env) Config {
 		OAuthDeviceURI:        env.String("SP_JWT_OAUTH_DEVICE_VERIFICATION_URI", ""),
 		OAuthDeviceMaxCodes:   env.Int("SP_JWT_OAUTH_DEVICE_MAX_USER_CODE_ATTEMPTS", 5),
 
+		OAuthAuthorizationEndpoint: env.String("SP_JWT_OAUTH_AUTHORIZATION_ENDPOINT", ""),
+		OAuthDCREnabled:            env.Bool("SP_JWT_OAUTH_DCR_ENABLED", false),
+		OAuthDCRRedirectHosts:      commaList(env.String("SP_JWT_OAUTH_DCR_ALLOWED_REDIRECT_HOSTS", "")),
+		OAuthDCRScopes:             commaList(env.String("SP_JWT_OAUTH_DCR_ALLOWED_SCOPES", "")),
+		OAuthDCRRate:               env.Int("SP_JWT_OAUTH_DCR_RATE_LIMIT_PER_MINUTE", 10),
+		OAuthResources:             commaList(env.String("SP_JWT_OAUTH_RESOURCES", "")),
+		OAuthRequireResource:       env.Bool("SP_JWT_OAUTH_REQUIRE_RESOURCE", false),
+		OAuthAcceptUnlistedScopes:  env.Bool("SP_JWT_OAUTH_ACCEPT_UNLISTED_SCOPES", false),
+
 		ExternalEnabled:       env.Bool("SP_JWT_EXTERNAL_IDENTITIES_ENABLED", false),
 		ExternalStoreTokens:   env.Bool("SP_JWT_EXTERNAL_STORE_PROVIDER_TOKENS", false),
 		ExternalEncryptTokens: env.Bool("SP_JWT_EXTERNAL_ENCRYPT_PROVIDER_TOKENS", true),
@@ -303,6 +321,17 @@ func ReadConfig(env *config.Env) Config {
 		SchedulePrune: env.Bool("SP_JWT_SCHEDULE_PRUNE", false),
 		CacheStore:    strings.ToLower(env.String("CACHE_STORE", "memory")),
 	}
+}
+
+// commaList splits a comma separated setting, dropping blanks.
+func commaList(v string) []string {
+	var out []string
+	for _, item := range strings.Split(v, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			out = append(out, item)
+		}
+	}
+	return out
 }
 
 // listOr returns l, or def when l is empty.

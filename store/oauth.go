@@ -36,6 +36,7 @@ type OAuthAuthCodeRecord struct {
 	RevokedAt           *time.Time
 	ExpiresAt           time.Time
 	CreatedAt           time.Time
+	Resource            string // RFC 8707; "" when unbound
 }
 
 // OAuthAccessRecord is a row of sp_oauth_access_tokens ("spoat_<id>.<secret>" on the wire).
@@ -51,6 +52,7 @@ type OAuthAccessRecord struct {
 	RevokedAt             *time.Time
 	ExpiresAt             time.Time
 	CreatedAt             time.Time
+	Resource              string // RFC 8707; "" when unbound
 }
 
 // OAuthRefreshRecord is a row of sp_oauth_refresh_tokens ("sport_<id>.<secret>").
@@ -64,6 +66,7 @@ type OAuthRefreshRecord struct {
 	RevokedAt                   *time.Time
 	ExpiresAt                   time.Time
 	CreatedAt                   time.Time
+	Resource                    string // RFC 8707; "" when unbound
 }
 
 // Device code states (sp_oauth_device_codes.status).

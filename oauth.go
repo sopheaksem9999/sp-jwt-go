@@ -40,7 +40,8 @@ func (p *Package) OAuth() (*oauth.Service, error) {
 		Store: data, Hasher: hasher, Issuer: cfg.OAuthIssuer,
 		AccessTTL: time.Duration(cfg.OAuthAccessTTLMin) * time.Minute, RefreshTTL: time.Duration(cfg.OAuthRefreshTTLDays) * 24 * time.Hour,
 		AuthCodeTTL: time.Duration(cfg.OAuthAuthCodeTTLMin) * time.Minute, RequirePKCEForPublic: cfg.OAuthRequirePKCE, PKCEStrict: cfg.OAuthPKCEStrict, RevokeFamily: cfg.OAuthRevokeFamily,
-		OwnerClaims: cfg.OAuthOwnerClaims, TokenExchange: cfg.OAuthExchangeEnabled, TokenExchangeDepth: cfg.OAuthExchangeMaxDepth,
+		OwnerClaims: cfg.OAuthOwnerClaims, Resources: cfg.OAuthResources, RequireResource: cfg.OAuthRequireResource,
+		AcceptUnlistedScopes: cfg.OAuthAcceptUnlistedScopes, TokenExchange: cfg.OAuthExchangeEnabled, TokenExchangeDepth: cfg.OAuthExchangeMaxDepth,
 		LastUsedInterval: time.Duration(cfg.LastUsedIntervalMin) * time.Minute, Consents: st.oauthConsents,
 		Device: oauth.DeviceOptions{
 			Enabled: cfg.OAuthDeviceEnabled, TTL: time.Duration(cfg.OAuthDeviceTTLMin) * time.Minute, Interval: cfg.OAuthDeviceInterval,
@@ -69,5 +70,19 @@ func (p *Package) mountOAuthRoutes(app interface {
 		}
 		r.Post(prefix+"/revoke", ep.Revoke())
 		r.Post(prefix+"/introspect", ep.Introspect())
+		if cfg.OAuthDCREnabled {
+			r.Post(prefix+"/register", ep.Register(oauth.Registration{
+				AllowedRedirectHosts: cfg.OAuthDCRRedirectHosts, AllowedScopes: cfg.OAuthDCRScopes,
+			}, cfg.OAuthDCRRate))
+		}
+		// The consent page is the host's, so there is nothing to advertise without its URL.
+		if cfg.OAuthAuthorizationEndpoint != "" {
+			metadata := handlers.Metadata{
+				Issuer: cfg.OAuthIssuer, AuthorizationEndpoint: cfg.OAuthAuthorizationEndpoint, Prefix: prefix,
+				Registration: cfg.OAuthDCREnabled, Scopes: cfg.OAuthDCRScopes,
+			}.Handler()
+			r.Get("/.well-known/oauth-authorization-server", metadata)
+			r.Get("/.well-known/openid-configuration", metadata)
+		}
 	})
 }

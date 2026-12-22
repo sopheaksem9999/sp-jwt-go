@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- OAuth for MCP connectors (SPAPI-175), all off by default: RFC 8414 metadata (`SP_JWT_OAUTH_AUTHORIZATION_ENDPOINT`), RFC 7591 client registration (`SP_JWT_OAUTH_DCR_*`), RFC 8707 resource binding (`SP_JWT_OAUTH_RESOURCES`, `SP_JWT_OAUTH_REQUIRE_RESOURCE`; `Principal.Resource`) and `SP_JWT_OAUTH_ACCEPT_UNLISTED_SCOPES`.
+- Migration `2026_12_22_000001_add_resource_to_sp_oauth_tables`. Run `migrate` before setting a resource variable. Unkeyed literals of the OAuth params, records and principals no longer compile.
+
 ## [0.1.0] - 2026-12-14
 
 - The module path is `github.com/sopheaksem9999/sp-jwt-go` (matches the GitHub remote) and releases are automated by `.github/workflows/release.yml`.

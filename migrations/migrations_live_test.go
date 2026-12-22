@@ -158,8 +158,8 @@ func TestGoMigrateIsANoOpOnAPHPMigratedDatabase(t *testing.T) {
 				ctx := a.Context()
 
 				rowsBefore := migrationRows(t, ctx)
-				if len(rowsBefore) != 12 {
-					t.Fatalf("PHP recorded %d migrations, want 12: %v", len(rowsBefore), rowsBefore)
+				if len(rowsBefore) != 13 {
+					t.Fatalf("PHP recorded %d migrations, want 13: %v", len(rowsBefore), rowsBefore)
 				}
 				namesBefore, typesBefore := schemaSnapshot(t, ctx, kind)
 				if len(namesBefore) < 100 {

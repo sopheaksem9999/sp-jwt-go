@@ -60,7 +60,7 @@ func (s *Service) tokenExchangeGrant(ctx context.Context, c Credentials, p Param
 			}
 		}
 	} else {
-		if scopes, err = scopesForClient(client, requested); err != nil {
+		if scopes, err = s.scopesForClient(client, requested); err != nil {
 			return nil, err
 		}
 		for _, sc := range scopes {
@@ -76,10 +76,14 @@ func (s *Service) tokenExchangeGrant(ctx context.Context, c Credentials, p Param
 	}
 	claims["act"], claims["exchanged_from"], claims["exchange_depth"] = actor, subject.TokenID, depth
 
+	resource, err := s.inheritResource(subject.Resource, p.Get("resource"))
+	if err != nil {
+		return nil, err
+	}
 	now := s.now(ctx)
 	var res *TokenResponse
 	err = s.o.Store.Atomically(ctx, func(ctx context.Context) error {
-		tok, access, err := s.issueAccess(ctx, client, GrantTokenExchange, scopes, claims, userRef{subject.UserType, subject.UserID}, &subject.ExpiresAt)
+		tok, access, err := s.issueAccess(ctx, client, GrantTokenExchange, scopes, claims, userRef{subject.UserType, subject.UserID}, &subject.ExpiresAt, resource)
 		if err != nil {
 			return err
 		}
